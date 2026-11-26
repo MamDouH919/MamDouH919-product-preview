@@ -7,7 +7,7 @@
 
 export enum GatewayId {
   PAYMOB = 'paymob',
-  // STRIPE = 'stripe',
+  STRIPE = 'stripe',
 }
 
 /** One credential the store must give a gateway. The settings form is drawn from these. */
