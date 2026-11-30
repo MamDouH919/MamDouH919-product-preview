@@ -31,6 +31,11 @@ export class StripeProvider implements PaymentProvider {
 
   readonly id = GatewayId.STRIPE;
   readonly name = 'Stripe';
+  readonly webhookEvents = [
+    'checkout.session.completed',
+    'checkout.session.async_payment_succeeded',
+    'checkout.session.async_payment_failed',
+  ] as const;
   readonly fields: readonly CredentialField[] = [
     {
       key: 'secretKey',
@@ -51,9 +56,9 @@ export class StripeProvider implements PaymentProvider {
       required: true,
       placeholder: 'whsec_…',
       hint: {
-        en: 'Add an endpoint in Stripe → Developers → Webhooks pointing to this store (…/online-payments/webhook/stripe) for the events checkout.session.completed, checkout.session.async_payment_succeeded and checkout.session.async_payment_failed, then paste its signing secret.',
-        ar: 'أضف endpoint في Stripe ← Developers ← Webhooks يشير لهذا المتجر (…/online-payments/webhook/stripe) للأحداث checkout.session.completed و checkout.session.async_payment_succeeded و checkout.session.async_payment_failed، ثم الصق مفتاح التوقيع.',
-        es: 'Añade un endpoint en Stripe → Developers → Webhooks que apunte a esta tienda (…/online-payments/webhook/stripe) para los eventos checkout.session.completed, checkout.session.async_payment_succeeded y checkout.session.async_payment_failed, y pega su secreto de firma.',
+        en: 'Shown on the webhook endpoint you added in Stripe (Signing secret → Reveal).',
+        ar: 'بتلاقيه في صفحة الـ endpoint اللي ضفته في Stripe (Signing secret ← Reveal).',
+        es: 'Aparece en el endpoint de webhook que añadiste en Stripe (Signing secret → Reveal).',
       },
     },
   ];

@@ -13,6 +13,8 @@ export type GatewayProvider = {
   id: string;
   name: string;
   fields: GatewayField[];
+  /** Present when the webhook must be registered by hand in the gateway's dashboard. */
+  webhookEvents?: string[];
   /** The saved values of the plain (non-secret) fields. */
   values: Record<string, string>;
   /** Keys of the secret fields that have a saved value. */

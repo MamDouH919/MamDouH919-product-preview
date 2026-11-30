@@ -17,6 +17,8 @@ export interface PublicGatewaySettings {
     id: string;
     name: string;
     fields: readonly CredentialField[];
+    /** Present when the webhook must be registered by hand in the gateway's dashboard. */
+    webhookEvents?: readonly string[];
     values: Record<string, string>;
     /** Keys of the secret fields that have a saved value. */
     secretsSet: string[];
@@ -164,6 +166,7 @@ export class GatewaySettingsService {
           id: provider.id,
           name: provider.name,
           fields: provider.fields,
+          webhookEvents: provider.webhookEvents,
           values: Object.fromEntries(provider.fields.filter((f) => !f.secret && stored[f.key]).map((f) => [f.key, stored[f.key]])),
           secretsSet: provider.fields.filter((f) => f.secret && stored[f.key]).map((f) => f.key),
           complete,

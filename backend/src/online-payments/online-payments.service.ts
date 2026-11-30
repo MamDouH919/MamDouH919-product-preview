@@ -128,7 +128,8 @@ export class OnlinePaymentsService {
     provider.assertCredentials(credentials);
     await provider.createCheckout(credentials, {
       reference: `test-${randomUUID()}`,
-      amountMinor: 100,
+      // Gateways refuse tiny charges (Stripe: about half a US dollar), and 100 of a major unit clears that in the currencies we sell in.
+      amountMinor: 10_000,
       currencyCode: await this.gateway.currencyCode(),
       orderNumber: 0,
       customer: { name: 'Test' },

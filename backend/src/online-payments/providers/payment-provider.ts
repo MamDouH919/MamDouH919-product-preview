@@ -65,6 +65,12 @@ export interface PaymentProvider {
   readonly id: GatewayId;
   readonly name: string;
   readonly fields: readonly CredentialField[];
+  /**
+   * Set when the store admin must register the webhook address in the gateway's
+   * dashboard: the events to subscribe it to. Left out when the address is sent
+   * with every checkout and there is nothing to set up.
+   */
+  readonly webhookEvents?: readonly string[];
 
   /** Throws a readable error when a credential is missing or malformed. */
   assertCredentials(credentials: Credentials): void;
