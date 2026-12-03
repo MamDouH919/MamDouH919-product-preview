@@ -188,7 +188,7 @@ const DropdownLink = styled("span")(({ theme }) => ({
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
 const localized = (field: LocalizedField | undefined, lang: string) =>
-  field ? field[lang] || field["ar"] || field["en"] || "" : "";
+  field ? field[lang] || field["ar"] || field["en"] || field["es"] || "" : "";
 
 // ── Component ────────────────────────────────────────────────────────────────
 

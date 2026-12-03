@@ -423,7 +423,7 @@ const ProductForm = ({ defaultData }: ProductFormProps) => {
                         >
                           {categories.map((cat) => (
                             <MenuItem key={cat._id} value={cat._id}>
-                              {cat.name[lang] ?? cat.name.en ?? cat.name.ar}
+                              {cat.name[lang] ?? cat.name.en ?? cat.name.ar ?? cat.name.es}
                             </MenuItem>
                           ))}
                         </Select>
@@ -448,7 +448,7 @@ const ProductForm = ({ defaultData }: ProductFormProps) => {
                           <MenuItem value="">{t("none")}</MenuItem>
                           {subCategories.map((sub) => (
                             <MenuItem key={sub._id} value={sub._id}>
-                              {sub.name[lang] ?? sub.name.en ?? sub.name.ar}
+                              {sub.name[lang] ?? sub.name.en ?? sub.name.ar ?? sub.name.es}
                             </MenuItem>
                           ))}
                         </Select>
@@ -1013,7 +1013,7 @@ const WarehouseQuantities = ({ t, lang, warehouses, values, onChange }: Warehous
               fullWidth
               size="small"
               type="number"
-              label={`${(w.name as Record<string, string>)[lang] || w.name.ar || w.name.en || w.code}${w.isMain ? ` (${t("mainWarehouse")})` : ""}`}
+              label={`${(w.name as Record<string, string>)[lang] || w.name.ar || w.name.en || w.name.es || w.code}${w.isMain ? ` (${t("mainWarehouse")})` : ""}`}
               value={values[w._id] ?? ""}
               onChange={(e) => onChange({ ...values, [w._id]: e.target.value })}
               slotProps={{ htmlInput: { min: 0 } }}

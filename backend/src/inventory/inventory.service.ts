@@ -127,7 +127,7 @@ export class InventoryService {
     const major = (minor: number | null) => (minor === null ? null : minor / 10 ** DEFAULT_MINOR_UNIT);
     const draft = {
       productId: String(product._id),
-      productName: product.name?.en || product.name?.ar || 'Product',
+      productName: product.name?.en || product.name?.ar || product.name?.es || 'Product',
       ...((variant?.sku ?? product.sku) ? { sku: variant?.sku ?? product.sku } : {}),
       ...(variant ? { variantLabel: variant.label } : {}),
       kind: 'cost' as const,
@@ -567,7 +567,7 @@ export class InventoryService {
       for (const [i, line] of dto.lines.entries()) {
         const product = await this.productModel.findById(line.productId).session(session).exec();
         if (!product) throw new NotFoundException(`Line ${i + 1}: product not found`);
-        const name = product.name.en ?? product.name.ar;
+        const name = product.name.en ?? product.name.ar ?? product.name.es;
         if (!product.trackStock) throw new BadRequestException(`Line ${i + 1}: ${name} doesn't track stock`);
         const hasVariants = (product.variants?.length ?? 0) > 0;
         const variant = line.variantId ? product.variants.find((v) => v._id.toString() === line.variantId) : undefined;
@@ -743,7 +743,7 @@ export class InventoryService {
   }
 
   private warehouseName(warehouse: Warehouse): string {
-    return warehouse.name.en ?? warehouse.name.ar ?? warehouse.code;
+    return warehouse.name.en ?? warehouse.name.ar ?? warehouse.name.es ?? warehouse.code;
   }
 
   /**

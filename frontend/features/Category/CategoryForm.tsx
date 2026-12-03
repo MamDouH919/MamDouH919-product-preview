@@ -78,8 +78,10 @@ const CategoryForm = ({ defaultData }: CategoryFormProps) => {
       const description = content.fill(data.description);
       if (name.ar) formData.append("name[ar]", name.ar);
       if (name.en) formData.append("name[en]", name.en);
+      if (name.es) formData.append("name[es]", name.es);
       if (description.ar) formData.append("description[ar]", description.ar);
       if (description.en) formData.append("description[en]", description.en);
+      if (description.es) formData.append("description[es]", description.es);
       if (cleanSlug(data.slug)) formData.append("slug", cleanSlug(data.slug));
       formData.append("isActive", String(data.isActive));
       formData.append("order", String(data.order));

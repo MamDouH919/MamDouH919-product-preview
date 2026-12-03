@@ -40,7 +40,7 @@ import { useAppDispatch } from "@/Store/store";
 const localized = (
   field: Record<string, string | undefined> | undefined,
   lang: string,
-) => (field ? field[lang] || field.ar || field.en || "" : "");
+) => (field ? field[lang] || field.ar || field.en || field.es || "" : "");
 
 const PagesList = () => {
   const { t, i18n } = useTranslation();
@@ -242,7 +242,7 @@ const PagesList = () => {
         (!state || (state === "published") === p.isPublished) &&
         (!menu || (menu === "header" ? p.showInHeader : p.showInFooter)) &&
         (!term ||
-          [p.title?.en, p.title?.ar, p.slug].some((v) =>
+          [p.title?.en, p.title?.ar, p.title?.es, p.slug].some((v) =>
             v?.toLowerCase().includes(term),
           )),
     );

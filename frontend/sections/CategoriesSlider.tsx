@@ -70,6 +70,7 @@ export default function CategoriesSlider() {
             category.name[i18n.language] ||
             category.name["ar"] ||
             category.name["en"] ||
+            category.name["es"] ||
             ""
 
           return (

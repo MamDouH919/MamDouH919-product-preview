@@ -24,7 +24,7 @@ export const emptyL = (): LocalizedField => ({ ar: "", en: "", es: "" });
 
 /** Reads a localized field, falling back to whichever language has text. */
 export const loc = (field: LocalizedField | undefined, lang: string): string =>
-  field ? field[lang] || field.ar || field.en || "" : "";
+  field ? field[lang] || field.ar || field.en || field.es || "" : "";
 
 export type ButtonItem = {
   label: LocalizedField;

@@ -52,7 +52,7 @@ const ProductMovementsDialog = ({ row, onClose }: ProductMovementsDialogProps) =
 
   if (!row) return null;
 
-  const title = row.name[lang] ?? row.name.en ?? row.name.ar ?? "";
+  const title = row.name[lang] ?? row.name.en ?? row.name.ar ?? row.name.es ?? "";
   const movements = data?.data ?? [];
 
   return (

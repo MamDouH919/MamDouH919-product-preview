@@ -98,6 +98,8 @@ const SectionsList = () => {
         render: (row: any) =>
           getNestedValue(row, `title.${lang}`) ||
           getNestedValue(row, "title.en") ||
+            getNestedValue(row, "title.ar") ||
+            getNestedValue(row, "title.es") ||
           "",
       },
       {
@@ -144,7 +146,7 @@ const SectionsList = () => {
       (r) =>
         (!status || (status === "active") === (r.active !== false)) &&
         (!term ||
-          [r.sectionName, r.title?.en, r.title?.ar].some((v) =>
+          [r.sectionName, r.title?.en, r.title?.ar, r.title?.es].some((v) =>
             v?.toLowerCase().includes(term),
           )),
     );

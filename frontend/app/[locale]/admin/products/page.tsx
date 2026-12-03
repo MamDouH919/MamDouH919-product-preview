@@ -233,7 +233,7 @@ const ProductsPage = () => {
               </Box>
               <Stack minWidth={0}>
                 <Typography variant="body2" fontWeight={600} noWrap>
-                  {row.name[lang] ?? row.name.en ?? row.name.ar ?? ""}
+                  {row.name[lang] ?? row.name.en ?? row.name.ar ?? row.name.es ?? ""}
                 </Typography>
                 {row.sku && (
                   <Typography
@@ -255,9 +255,9 @@ const ProductsPage = () => {
         header: t("category"),
         render: (row: Product) => {
           const cat =
-            row.category?.name?.[lang] ?? row.category?.name?.en ?? "";
+            row.category?.name?.[lang] ?? row.category?.name?.en ?? row.category?.name?.ar ?? row.category?.name?.es ?? "";
           const sub =
-            row.subCategory?.name?.[lang] ?? row.subCategory?.name?.en ?? "";
+            row.subCategory?.name?.[lang] ?? row.subCategory?.name?.en ?? row.subCategory?.name?.ar ?? row.subCategory?.name?.es ?? "";
           return (
             <Stack>
               <Typography variant="body2">{cat || "—"}</Typography>
@@ -469,7 +469,7 @@ const ProductsPage = () => {
   );
 
   const localName = (n?: Partial<Record<string, string>>) =>
-    n?.[lang] ?? n?.en ?? n?.ar ?? "";
+    n?.[lang] ?? n?.en ?? n?.ar ?? n?.es ?? "";
   const categoryName = localName(
     categories?.find((c) => c._id === filters.categoryId)?.name,
   );
@@ -665,7 +665,7 @@ const ProductsPage = () => {
         <DialogTitle>{t("delete")}</DialogTitle>
         <DialogContent>
           <DialogContentText>
-            {deleting?.name[lang] ?? deleting?.name.en ?? deleting?.name.ar}
+            {deleting?.name[lang] ?? deleting?.name.en ?? deleting?.name.ar ?? deleting?.name.es}
           </DialogContentText>
         </DialogContent>
         <DialogActions>

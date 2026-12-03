@@ -11,7 +11,7 @@ interface Priced {
 
 interface PricedProduct extends Priced {
   _id?: unknown;
-  name?: { en?: string; ar?: string } | null;
+  name?: { en?: string; ar?: string; es?: string } | null;
   sku?: string;
   variants?: Priced[];
 }
@@ -36,7 +36,7 @@ export function diffProductPrices(
   after: PricedProduct,
   source: PriceSource,
 ): PriceChangeDraft[] {
-  const productName = after.name?.en || after.name?.ar || 'Product';
+  const productName = after.name?.en || after.name?.ar || after.name?.es || 'Product';
   const base = { productId: String(after._id), productName, ...(after.sku ? { sku: after.sku } : {}), source };
   const out: PriceChangeDraft[] = [];
 

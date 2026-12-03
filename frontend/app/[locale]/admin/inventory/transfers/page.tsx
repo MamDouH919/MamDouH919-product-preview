@@ -91,7 +91,7 @@ const TransfersPage = () => {
             {row.lines.map((line, i) => (
               <Typography key={i} variant="caption">
                 {line.quantity} ×{" "}
-                {line.name[lang] ?? line.name.en ?? line.name.ar}
+                {line.name[lang] ?? line.name.en ?? line.name.ar ?? line.name.es}
                 {line.variantLabel ? ` — ${line.variantLabel}` : ""}
               </Typography>
             ))}

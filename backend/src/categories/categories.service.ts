@@ -24,7 +24,7 @@ export class CategoriesService {
     if (!createCategoryDto.slug) {
       // Arabic letters strip out of a slug, so an Arabic-only name falls back to a plain word.
       createCategoryDto.slug = await this.uniqueSlug(
-        buildSlug(createCategoryDto.name?.en ?? '') || buildSlug(createCategoryDto.name?.ar ?? '') || 'category',
+        buildSlug(createCategoryDto.name?.en ?? '') || buildSlug(createCategoryDto.name?.ar ?? '') || buildSlug(createCategoryDto.name?.es ?? '') || 'category',
       );
     }
 

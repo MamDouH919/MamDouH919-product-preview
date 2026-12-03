@@ -79,8 +79,10 @@ const SubCategoryForm = ({ defaultData }: SubCategoryFormProps) => {
 
       if (data.name.ar) formData.append("name[ar]", data.name.ar);
       if (data.name.en) formData.append("name[en]", data.name.en);
+      if (data.name.es) formData.append("name[es]", data.name.es);
       if (data.description.ar) formData.append("description[ar]", data.description.ar);
       if (data.description.en) formData.append("description[en]", data.description.en);
+      if (data.description.es) formData.append("description[es]", data.description.es);
       if (cleanSlug(data.slug)) formData.append("slug", cleanSlug(data.slug));
       if (!isEditing) formData.append("category", data.category);
       formData.append("isActive", String(data.isActive));
@@ -124,7 +126,7 @@ const SubCategoryForm = ({ defaultData }: SubCategoryFormProps) => {
                 <Select {...field} label={t("category")} error={!!errors.category}>
                   {categories.map((cat) => (
                     <MenuItem key={cat._id} value={cat._id}>
-                      {cat.name[lang] ?? cat.name.en ?? cat.name.ar}
+                      {cat.name[lang] ?? cat.name.en ?? cat.name.ar ?? cat.name.es}
                     </MenuItem>
                   ))}
                 </Select>

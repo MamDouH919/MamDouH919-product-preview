@@ -199,7 +199,7 @@ export class ProductCsvService {
         ? `id:${c.product_id}`
         : c.slug
           ? `slug:${c.slug.toLowerCase()}`
-          : `name:${c.name_en ?? ''}|${c.name_ar ?? ''}`;
+          : `name:${c.name_en ?? ''}|${c.name_ar ?? ''}|${c.name_es ?? ''}`;
       groups.set(key, [...(groups.get(key) ?? []), row]);
     }
 
@@ -236,7 +236,7 @@ export class ProductCsvService {
     const existing = first.product_id ? byId.get(first.product_id) : first.slug ? bySlug.get(first.slug.toLowerCase()) : undefined;
     if (first.product_id && !existing) err(group[0].line, `no product with id ${first.product_id}`);
 
-    const label = first.name_en || first.name_ar || first.name_es || existing?.name?.en || existing?.name?.ar || first.slug || first.product_id || '?';
+    const label = first.name_en || first.name_ar || first.name_es || existing?.name?.en || existing?.name?.ar || existing?.name?.es || first.slug || first.product_id || '?';
     const plan: Plan = {
       report: { line: group[0].line, product: label, action: 'unchanged', changes, errors },
       existing,

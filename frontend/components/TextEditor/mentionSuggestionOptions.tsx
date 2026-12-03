@@ -29,7 +29,7 @@ export type MentionNodeAttrs = { id: string; label: string; kind: MentionKind; h
 const MAX_PER_KIND = 5;
 
 const name = (field: Record<string, string | undefined> | undefined, lang: EditorLang) =>
-  field?.[lang] || field?.ar || field?.en || "";
+  field?.[lang] || field?.ar || field?.en || field?.es || "";
 
 const matches = (field: Record<string, string | undefined> | undefined, query: string) =>
   !query || Object.values(field ?? {}).some((v) => v?.toLowerCase().includes(query));

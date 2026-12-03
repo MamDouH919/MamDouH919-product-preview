@@ -82,7 +82,7 @@ export class ChartService {
       if (balance !== 0) throw new ConflictException(`It still has a balance of ${formatMinor(Math.abs(balance))}; clear it with a journal entry first`);
     }
     const set: Record<string, unknown> = {};
-    if (dto.name) set.name = { en: dto.name.en.trim(), ar: dto.name.ar.trim() };
+    if (dto.name) set.name = { en: dto.name.en.trim(), ar: dto.name.ar.trim(), es: dto.name.es?.trim() || undefined };
     if (dto.cashFlowActivity) set.cashFlowActivity = dto.cashFlowActivity;
     if (dto.description !== undefined) set.description = dto.description.trim() || undefined;
     if (dto.isActive !== undefined) set.isActive = dto.isActive;

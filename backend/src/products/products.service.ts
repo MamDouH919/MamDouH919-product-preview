@@ -175,7 +175,7 @@ export class ProductsService {
       .lean()
       .exec();
     if (clash) {
-      throw new ConflictException(`SKU already used by "${clash.name?.en ?? clash.name?.ar ?? clash.sku}"`);
+      throw new ConflictException(`SKU already used by "${clash.name?.en ?? clash.name?.ar ?? clash.name?.es ?? clash.sku}"`);
     }
   }
 

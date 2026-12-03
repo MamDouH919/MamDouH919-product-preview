@@ -19,7 +19,7 @@ import { ShoppingBag, ArrowLeft, ChevronRight } from "lucide-react"
 
 function localized(field: Record<string, string | undefined> | undefined, lang: string) {
   if (!field) return ""
-  return field[lang] || field["ar"] || field["en"] || ""
+  return field[lang] || field["ar"] || field["en"] || field["es"] || ""
 }
 
 function PageSkeleton() {

@@ -105,7 +105,7 @@ export class ActivityLogInterceptor implements NestInterceptor {
   private entityLabel(result: unknown): string | undefined {
     if (!result || typeof result !== 'object') return undefined;
     const r = result as Record<string, any>;
-    const localized = (f: any) => (f && typeof f === 'object' ? f.en || f.ar : typeof f === 'string' ? f : undefined);
+    const localized = (f: any) => (f && typeof f === 'object' ? f.en || f.ar || f.es : typeof f === 'string' ? f : undefined);
     const label =
       (r.returnNumber && `Return #${r.returnNumber}`) ||
       (r.orderNumber && `#${r.orderNumber}`) ||

@@ -142,7 +142,7 @@ export const useAccountStatementQuery = (code: string | undefined, filters: Stat
   });
 
 export const downloadAccountStatementCsv = async (code: string, filters: StatementFilters, lang: string) => {
-  const response = await api.get(`/finance/accounts/${code}/statement`, { params: { ...filters, format: "csv", lang: lang === "ar" ? "ar" : "en" }, responseType: "blob" });
+  const response = await api.get(`/finance/accounts/${code}/statement`, { params: { ...filters, format: "csv", lang: lang === "ar" || lang === "es" ? lang : "en" }, responseType: "blob" });
   const span = [filters.from, filters.to].filter(Boolean).join("_to_");
   downloadFile(response.data, `statement-${code}${span ? `-${span}` : ""}.csv`);
 };

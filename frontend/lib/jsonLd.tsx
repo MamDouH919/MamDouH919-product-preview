@@ -168,7 +168,7 @@ export async function faqLd(sectionName: string, locale: string) {
   const section = await fetchBackend<Section>(`/sections/name/${sectionName}`, 60)
   if (!section || section.active === false) return null
 
-  const pick = (field?: Record<string, string | undefined>) => (field?.[locale] || field?.ar || field?.en || "").trim()
+  const pick = (field?: Record<string, string | undefined>) => (field?.[locale] || field?.ar || field?.en || field?.es || "").trim()
   const mainEntity = (section.faqs ?? [])
     .map((f) => ({ question: pick(f.question), answer: pick(f.answer) }))
     .filter((f) => f.question && f.answer)

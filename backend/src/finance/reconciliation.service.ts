@@ -197,8 +197,8 @@ export class ReconciliationService {
     const products = await this.productModel.find({ trackStock: true }).select('name stock inventoryValueMinor variants').lean().exec();
     const pools = products.flatMap((p) =>
       p.variants?.length
-        ? p.variants.map((v) => ({ product: p._id, variantId: v._id as unknown, label: `${p.name?.en ?? p.name?.ar} (${v.label})`, value: v.inventoryValueMinor }))
-        : [{ product: p._id, variantId: undefined as unknown, label: p.name?.en ?? p.name?.ar ?? String(p._id), value: p.inventoryValueMinor }],
+        ? p.variants.map((v) => ({ product: p._id, variantId: v._id as unknown, label: `${p.name?.en ?? p.name?.ar ?? p.name?.es} (${v.label})`, value: v.inventoryValueMinor }))
+        : [{ product: p._id, variantId: undefined as unknown, label: p.name?.en ?? p.name?.ar ?? p.name?.es ?? String(p._id), value: p.inventoryValueMinor }],
     );
     const valued = pools.filter((pool) => pool.value !== undefined && pool.value !== null);
     const stockValue = valued.reduce((t, pool) => t + (pool.value as number), 0);
@@ -225,7 +225,7 @@ export class ReconciliationService {
     // Stock value that no product or variant carries any more — a deleted product, or units left on a
     // product that has variants — is in the books but nowhere on the shelf.
     const poolKeys = new Set(pools.map((pool) => `${pool.product}:${pool.variantId ?? ''}`));
-    const names = new Map(products.map((p) => [String(p._id), p.name?.en ?? p.name?.ar ?? String(p._id)]));
+    const names = new Map(products.map((p) => [String(p._id), p.name?.en ?? p.name?.ar ?? p.name?.es ?? String(p._id)]));
     check(
       'No stock value is stranded outside a product',
       moved

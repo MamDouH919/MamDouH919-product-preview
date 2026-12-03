@@ -148,6 +148,8 @@ const BannersList = () => {
             <Typography variant="body2" fontWeight={600} noWrap>
               {getNestedValue(row, `title.${lang}`) ||
                 getNestedValue(row, "title.en") ||
+            getNestedValue(row, "title.ar") ||
+            getNestedValue(row, "title.es") ||
                 ""}
             </Typography>
           </Stack>
@@ -262,6 +264,8 @@ const BannersList = () => {
           deleting
             ? getNestedValue(deleting, `title.${lang}`) ||
               getNestedValue(deleting, "title.en") ||
+            getNestedValue(deleting, "title.ar") ||
+            getNestedValue(deleting, "title.es") ||
               ""
             : undefined
         }

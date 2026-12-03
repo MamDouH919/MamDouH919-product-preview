@@ -162,7 +162,7 @@ const fetchReport = async <T,>(report: Report, range: DayRange): Promise<T> => (
 
 /** The same report as a spreadsheet, with account and product names in `lang`. */
 export const downloadReportCsv = async (report: Report, range: DayRange, lang: string) => {
-  const response = await api.get(`/finance/reports/${report}`, { params: { ...range, format: "csv", lang: lang === "ar" ? "ar" : "en" }, responseType: "blob" });
+  const response = await api.get(`/finance/reports/${report}`, { params: { ...range, format: "csv", lang: lang === "ar" || lang === "es" ? lang : "en" }, responseType: "blob" });
   const span = [range.from, range.to].filter(Boolean).join("_to_");
   downloadFile(response.data, `${report}${span ? `-${span}` : ""}.csv`);
 };

@@ -85,7 +85,7 @@ const ChartOfAccountsPage = () => {
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
     return (data ?? []).filter(
-      (a) => (showInactive || a.isActive) && (!q || a.code.includes(q) || a.name.en.toLowerCase().includes(q) || a.name.ar.includes(q)),
+      (a) => (showInactive || a.isActive) && (!q || a.code.includes(q) || a.name.en.toLowerCase().includes(q) || a.name.ar.includes(q) || !!a.name.es?.toLowerCase().includes(q)),
     );
   }, [data, search, showInactive]);
 

@@ -12,7 +12,7 @@ import { ArrowRight, ChevronRight, LayoutGrid, Search, X } from "lucide-react"
 
 function localized(field: Record<string, string | undefined> | undefined, lang: string) {
   if (!field) return ""
-  return field[lang] || field["ar"] || field["en"] || ""
+  return field[lang] || field["ar"] || field["en"] || field["es"] || ""
 }
 
 type T = (key: string, options?: Record<string, unknown>) => string

@@ -1,7 +1,7 @@
 import { LocalizedField } from "@/backend-api/globalTypes";
 
 export const localized = (field: LocalizedField | undefined, lang: string): string =>
-  field?.[lang] || (lang === "es" ? field?.["en"] || field?.["ar"] : field?.["ar"] || field?.["en"]) || "";
+  field?.[lang] || (lang === "es" ? field?.["en"] || field?.["ar"] : field?.["ar"] || field?.["en"]) || field?.["es"] || "";
 
 /** "Street, building, area, subzone, zone" — falls back to the legacy free-text city. */
 export const formatAddress = (

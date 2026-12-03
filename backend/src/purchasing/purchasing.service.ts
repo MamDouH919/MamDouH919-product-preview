@@ -435,7 +435,7 @@ export class PurchasingService {
     const lines = dto.lines.map((input, i) => {
       const product = products.get(input.productId);
       if (!product) throw new NotFoundException(`Line ${i + 1}: product not found`);
-      if (!product.trackStock) throw new BadRequestException(`Line ${i + 1}: ${product.name.en ?? product.name.ar} doesn't track stock`);
+      if (!product.trackStock) throw new BadRequestException(`Line ${i + 1}: ${product.name.en ?? product.name.ar ?? product.name.es} doesn't track stock`);
       const hasVariants = (product.variants?.length ?? 0) > 0;
       const variant = input.variantId ? product.variants.find((v) => String(v._id) === input.variantId) : undefined;
       if (hasVariants ? !variant : !!input.variantId) {
@@ -515,4 +515,4 @@ export class PurchasingService {
   }
 }
 
-const purchaseLineLabel = (line: PurchaseLine) => `${line.name.en ?? line.name.ar}${line.variantLabel ? ` (${line.variantLabel})` : ''}`;
+const purchaseLineLabel = (line: PurchaseLine) => `${line.name.en ?? line.name.ar ?? line.name.es}${line.variantLabel ? ` (${line.variantLabel})` : ''}`;

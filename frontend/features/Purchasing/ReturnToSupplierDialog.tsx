@@ -43,7 +43,7 @@ const ReturnToSupplierDialog = ({ purchase, open, onClose }: { purchase: Purchas
             return (
               <Stack key={i} direction="row" spacing={2} alignItems="center">
                 <Typography variant="body2" flex={1}>
-                  {line.name[i18n.language] ?? line.name.en}
+                  {line.name[i18n.language] ?? line.name.en ?? line.name.ar ?? line.name.es}
                   {line.variantLabel ? ` — ${line.variantLabel}` : ""}
                 </Typography>
                 <TextField

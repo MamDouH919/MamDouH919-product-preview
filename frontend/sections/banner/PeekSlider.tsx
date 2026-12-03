@@ -171,7 +171,7 @@ export default function PeekSlider() {
             // Every copy of the current slide is styled active, so the silent
             // snap between copies changes nothing visible.
             const active = index % count === current
-            const title = slide.title?.[i18n.language] || slide.title?.ar || slide.title?.en || ""
+            const title = slide.title?.[i18n.language] || slide.title?.ar || slide.title?.en || slide.title?.es || ""
             return (
               <div
                 key={`${slide._id}-${index}`}

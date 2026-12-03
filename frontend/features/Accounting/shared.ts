@@ -5,7 +5,7 @@ import type { JournalSource } from "@/backend-api/accounting/api";
 /** An account or product name in the dashboard's language, falling back to the other. */
 export const useLocalName = () => {
   const { i18n } = useTranslation();
-  return (name?: Partial<AccountName>) => ((name as Record<string, string | undefined> | undefined)?.[i18n.language] || (i18n.language === "ar" ? name?.ar || name?.en : name?.en || name?.ar)) ?? "";
+  return (name?: Partial<AccountName>) => ((name as Record<string, string | undefined> | undefined)?.[i18n.language] || (i18n.language === "ar" ? name?.ar || name?.en : name?.en || name?.ar) || name?.es) ?? "";
 };
 
 /** What posted an entry, in words: "Order #1001", "Manual entry". */

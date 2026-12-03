@@ -159,7 +159,7 @@ const PurchasePage = ({ params }: { params: Promise<{ id: string }> }) => {
               {purchase.lines.map((line, i) => (
                 <TableRow key={i}>
                   <TableCell>
-                    {line.name[lang] ?? line.name.en}
+                    {line.name[lang] ?? line.name.en ?? line.name.ar ?? line.name.es}
                     {line.variantLabel ? ` — ${line.variantLabel}` : ""}
                   </TableCell>
                   <TableCell align="right">{line.quantity}</TableCell>

@@ -76,7 +76,7 @@ const PurchaseFormDialog = ({ open, purchase, onClose, onSaved }: { open: boolea
     () =>
       (products ?? [])
         .flatMap((p) => {
-          const name = p.name[lang] ?? p.name.en ?? p.name.ar ?? "";
+          const name = p.name[lang] ?? p.name.en ?? p.name.ar ?? p.name.es ?? "";
           return p.variants?.length
             ? p.variants.map((v) => ({ productId: p._id, variantId: v._id, label: `${name} — ${v.label}`, tracked: p.trackStock, price: v.price ?? p.price }))
             : [{ productId: p._id, label: name, tracked: p.trackStock, price: p.price }];
@@ -100,7 +100,7 @@ const PurchaseFormDialog = ({ open, purchase, onClose, onSaved }: { open: boolea
     purchase
       ? purchase.lines.map((l) => ({
           key: nextKey++,
-          option: { productId: l.product, variantId: l.variantId, label: `${l.name[lang] ?? l.name.en ?? ""}${l.variantLabel ? ` — ${l.variantLabel}` : ""}` },
+          option: { productId: l.product, variantId: l.variantId, label: `${l.name[lang] ?? l.name.en ?? l.name.ar ?? l.name.es ?? ""}${l.variantLabel ? ` — ${l.variantLabel}` : ""}` },
           quantity: String(l.quantity),
           unitCost: minorToInput(l.unitCostMinor),
           rates: [],

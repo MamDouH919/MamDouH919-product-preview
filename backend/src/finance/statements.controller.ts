@@ -51,7 +51,7 @@ class ReopenPeriodDto {
 
 type AdminRequest = Request & { userId?: string };
 const money = (minor: number) => formatMinor(minor);
-const named = (name: Record<string, string | undefined> | undefined, lang: 'en' | 'ar' | 'es') => name?.[lang] ?? name?.en ?? name?.ar ?? '';
+const named = (name: Record<string, string | undefined> | undefined, lang: 'en' | 'ar' | 'es') => name?.[lang] ?? name?.en ?? name?.ar ?? name?.es ?? '';
 const TOTAL_LABEL = { en: 'Total', ar: 'الإجمالي', es: 'Total' } as const;
 
 /** The financial statements, as JSON for the dashboard or CSV for a spreadsheet. */

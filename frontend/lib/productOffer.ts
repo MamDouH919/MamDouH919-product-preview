@@ -162,5 +162,5 @@ export function plainText(html: string): string {
 /** A localized field in `locale`, falling back to Arabic then English. */
 export function loc(field: Record<string, string | undefined> | undefined | null, locale: string): string {
   if (!field) return ""
-  return field[locale] || field["ar"] || field["en"] || ""
+  return field[locale] || field["ar"] || field["en"] || field["es"] || ""
 }

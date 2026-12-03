@@ -1080,7 +1080,7 @@ export class OrdersService {
    */
   async exportCsv(query: ExportOrdersDto, write: (chunk: string) => Promise<void>): Promise<void> {
     const lang = query.lang ?? 'en';
-    const name = (field?: LocalizedField) => field?.[lang] || field?.en || field?.ar || '';
+    const name = (field?: LocalizedField) => field?.[lang] || field?.en || field?.ar || field?.es || '';
     const cursor = this.orderModel
       .find(await this.buildFilter(query))
       .sort({ createdAt: -1 })
@@ -1280,7 +1280,7 @@ export class OrdersService {
       const product = await this.productModel.findById(item.product).session(session).lean().exec();
       const source = item.variantId ? product?.variants.find((v) => v._id.equals(item.variantId)) : product;
       if (source && (source.stock ?? 0) < 0) {
-        const name = item.name.en ?? item.name.ar ?? '';
+        const name = item.name.en ?? item.name.ar ?? item.name.es ?? '';
         waiting.push(item.variantLabel ? `${name} (${item.variantLabel})` : name);
       }
     }

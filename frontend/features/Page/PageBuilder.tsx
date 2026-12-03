@@ -348,7 +348,7 @@ export default function PageBuilder({ defaultData }: PageBuilderProps) {
     setDraft((d) => ({
       ...d,
       title,
-      slug: slugTouched ? d.slug : slugify(title.en || title.ar || ""),
+      slug: slugTouched ? d.slug : slugify(title.en || title.ar || title.es || ""),
     }));
   };
 
@@ -438,7 +438,7 @@ export default function PageBuilder({ defaultData }: PageBuilderProps) {
   });
 
   const save = () => {
-    const next = { title: !draft.title.ar && !draft.title.en, slug: !draft.slug };
+    const next = { title: !draft.title.ar && !draft.title.en && !draft.title.es, slug: !draft.slug };
     setErrors(next);
     if (next.title || next.slug) {
       setPanel("settings");
@@ -461,7 +461,7 @@ export default function PageBuilder({ defaultData }: PageBuilderProps) {
         <Stack direction="row" alignItems="center" spacing={1.5} flexWrap="wrap" useFlexGap>
           <Box sx={{ minWidth: 0, flex: 1 }}>
             <Typography fontWeight={800} noWrap>
-              {draft.title[lang] || draft.title.ar || draft.title.en || t("untitledPage")}
+              {draft.title[lang] || draft.title.ar || draft.title.en || draft.title.es || t("untitledPage")}
             </Typography>
             <Stack direction="row" spacing={1} alignItems="center">
               <Chip

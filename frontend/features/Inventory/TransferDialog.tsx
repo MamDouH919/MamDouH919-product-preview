@@ -69,7 +69,7 @@ const TransferDialog = ({ onClose, initialFrom }: { onClose: () => void; initial
   const options = (levels ?? []).filter((row) => row.trackStock && unitsIn(row, fromId) > 0);
 
   const label = (row: StockLevel) =>
-    `${row.name[lang] ?? row.name.en ?? row.name.ar ?? ""}${row.variantLabel ? ` — ${row.variantLabel}` : ""}${row.sku ? ` (${row.sku})` : ""}`;
+    `${row.name[lang] ?? row.name.en ?? row.name.ar ?? row.name.es ?? ""}${row.variantLabel ? ` — ${row.variantLabel}` : ""}${row.sku ? ` (${row.sku})` : ""}`;
 
   const setLine = (key: number, patch: Partial<Line>) => setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
 

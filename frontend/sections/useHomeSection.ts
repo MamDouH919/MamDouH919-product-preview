@@ -19,7 +19,7 @@ export function useHomeSection(sectionName: string) {
   const theme = useTheme()
 
   const text = (field?: LocalizedField) =>
-    field?.[i18n.language] || field?.ar || field?.en || ""
+    field?.[i18n.language] || field?.ar || field?.en || field?.es || ""
 
   /** Rich text in the current language, its product/category mentions linked in that language too. */
   const html = (field?: LocalizedField) => localizeMentions(text(field), i18n.language)

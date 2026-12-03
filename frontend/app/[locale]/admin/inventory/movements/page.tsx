@@ -71,7 +71,7 @@ const StockMovementsPage = () => {
         render: (row: StockMovement) => (
           <Stack>
             <Typography variant="body2">
-              {row.product?.name?.[lang] ?? row.product?.name?.en ?? "—"}
+              {row.product?.name?.[lang] ?? row.product?.name?.en ?? row.product?.name?.ar ?? row.product?.name?.es ?? "—"}
             </Typography>
             {row.variantLabel && (
               <Typography variant="caption" color="text.secondary">
@@ -138,7 +138,7 @@ const StockMovementsPage = () => {
             key: "product",
             label: (() => {
               const pr = products?.find((x) => x._id === filters.productId);
-              return pr ? (pr.name[lang] ?? pr.name.en ?? "") : t("product");
+              return pr ? (pr.name[lang] ?? pr.name.en ?? pr.name.ar ?? pr.name.es ?? "") : t("product");
             })(),
             onDelete: () => setFilter({ productId: undefined }),
           },
@@ -178,7 +178,7 @@ const StockMovementsPage = () => {
               onChange={(productId) => setFilter({ productId })}
               options={(products ?? []).map((p) => ({
                 value: p._id,
-                label: p.name[lang] ?? p.name.en ?? "",
+                label: p.name[lang] ?? p.name.en ?? p.name.ar ?? p.name.es ?? "",
               }))}
             />
             <FilterSelect

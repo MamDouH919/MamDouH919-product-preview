@@ -91,7 +91,7 @@ export class WarehousesService {
   /** The warehouse a stock change names, or the main one when it names none. Refuses a closed one. */
   async resolve(id: string | undefined, session?: ClientSession): Promise<Warehouse> {
     const warehouse = id ? await this.find(id, session) : await this.main();
-    if (!warehouse.isActive) throw new BadRequestException(`${warehouse.name.en ?? warehouse.name.ar} is closed`);
+    if (!warehouse.isActive) throw new BadRequestException(`${warehouse.name.en ?? warehouse.name.ar ?? warehouse.name.es} is closed`);
     return warehouse;
   }
 
@@ -201,7 +201,7 @@ export class WarehousesService {
       .exec();
     if (owing) {
       throw new ConflictException(
-        `${current.name.en ?? current.name.ar} owes pre-ordered units. Transfer stock in to cover them before changing the main warehouse.`,
+        `${current.name.en ?? current.name.ar ?? current.name.es} owes pre-ordered units. Transfer stock in to cover them before changing the main warehouse.`,
       );
     }
 

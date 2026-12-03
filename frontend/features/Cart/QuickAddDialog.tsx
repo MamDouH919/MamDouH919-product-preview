@@ -17,7 +17,7 @@ import AddToCart from "@/features/Cart/AddToCart"
 
 function localized(field: Record<string, string | undefined> | undefined, lang: string) {
   if (!field) return ""
-  return field[lang] || field["ar"] || field["en"] || ""
+  return field[lang] || field["ar"] || field["en"] || field["es"] || ""
 }
 
 /** Picks the first variant that can actually be bought, so the dialog opens ready to add. */

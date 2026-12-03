@@ -52,7 +52,7 @@ export const exportOrdersCsv = async (
   lang: string
 ): Promise<Blob> => {
   const response = await api.get("/orders/export", {
-    params: { ...filters, lang: lang === "ar" ? "ar" : "en" },
+    params: { ...filters, lang: lang === "ar" || lang === "es" ? lang : "en" },
     responseType: "blob",
   });
   return response.data;

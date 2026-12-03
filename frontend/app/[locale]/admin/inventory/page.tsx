@@ -166,7 +166,7 @@ const InventoryPage = () => {
         render: (row: StockLevel) => (
           <Stack>
             <Typography variant="body2">
-              {row.name[lang] ?? row.name.en ?? row.name.ar ?? ""}
+              {row.name[lang] ?? row.name.en ?? row.name.ar ?? row.name.es ?? ""}
             </Typography>
             {row.variantLabel && (
               <Typography variant="caption" color="text.secondary">
@@ -377,7 +377,7 @@ const InventoryPage = () => {
             key: "cat",
             label: (() => {
               const c = categories?.find((x) => x._id === filters.categoryId);
-              return c ? (c.name[lang] ?? c.name.en ?? "") : t("category");
+              return c ? (c.name[lang] ?? c.name.en ?? c.name.ar ?? c.name.es ?? "") : t("category");
             })(),
             onDelete: () =>
               setFilters((p) => ({ ...p, categoryId: undefined })),
@@ -488,7 +488,7 @@ const InventoryPage = () => {
               }
               options={(categories ?? []).map((c) => ({
                 value: c._id,
-                label: c.name[lang] ?? c.name.en ?? "",
+                label: c.name[lang] ?? c.name.en ?? c.name.ar ?? c.name.es ?? "",
               }))}
             />
             {multi && (

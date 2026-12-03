@@ -95,7 +95,7 @@ const SubCategoriesPage = () => {
             <Thumb src={getBackendUri(row.image)} alt={row.name[lang] ?? ""} />
             <Stack minWidth={0}>
               <Typography variant="body2" fontWeight={600} noWrap>
-                {row.name[lang] ?? row.name.en ?? row.name.ar ?? ""}
+                {row.name[lang] ?? row.name.en ?? row.name.ar ?? row.name.es ?? ""}
               </Typography>
               <Typography
                 variant="caption"
@@ -116,6 +116,7 @@ const SubCategoriesPage = () => {
           row.category?.name?.[lang] ??
           row.category?.name?.en ??
           row.category?.name?.ar ??
+          row.category?.name?.es ??
           "",
       },
       {
@@ -186,7 +187,7 @@ const SubCategoriesPage = () => {
         (!status || (status === "active") === !!r.isActive) &&
         (!categoryId || r.category?._id === categoryId) &&
         (!term ||
-          [r.name.en, r.name.ar, r.slug].some((v) =>
+          [r.name.en, r.name.ar, r.name.es, r.slug].some((v) =>
             v?.toLowerCase().includes(term),
           )),
     );
@@ -201,6 +202,7 @@ const SubCategoriesPage = () => {
           r.category.name?.[lang] ??
             r.category.name?.en ??
             r.category.name?.ar ??
+            r.category.name?.es ??
             "",
         );
     });
@@ -280,7 +282,7 @@ const SubCategoriesPage = () => {
       </FilterLayout>
       <ConfirmDialog
         title={deleting ? t("delete") : null}
-        message={deleting?.name[lang] ?? deleting?.name.en ?? deleting?.name.ar}
+        message={deleting?.name[lang] ?? deleting?.name.en ?? deleting?.name.ar ?? deleting?.name.es}
         loading={deleteMutation.isPending}
         onClose={() => setDeleting(null)}
         onConfirm={() =>

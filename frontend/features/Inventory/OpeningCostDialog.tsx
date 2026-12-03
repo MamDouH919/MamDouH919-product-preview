@@ -54,7 +54,7 @@ const OpeningCostDialog = ({
   const cost = valid ? addCostPercentages(unitCost, rates) : unitCost;
   const total = valid && row ? Math.max(row.stock, 0) * Math.round(Number(cost) * 100) : 0;
   const atOrAbovePrice = valid && row?.price !== undefined && row.price > 0 && Number(cost) >= row.price;
-  const name = row ? (row.name[i18n.language] ?? row.name.en ?? "") + (row.variantLabel ? ` (${row.variantLabel})` : "") : "";
+  const name = row ? (row.name[i18n.language] ?? row.name.en ?? row.name.ar ?? row.name.es ?? "") + (row.variantLabel ? ` (${row.variantLabel})` : "") : "";
 
   return (
     <Dialog open={!!row} onClose={onClose} fullWidth maxWidth="xs">

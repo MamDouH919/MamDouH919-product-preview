@@ -121,7 +121,7 @@ export default function FadeSlider() {
       >
         {slides.map((slide, index) => {
           const isActive = index === active
-          const title = slide.title?.[i18n.language] || slide.title?.ar || slide.title?.en || ""
+          const title = slide.title?.[i18n.language] || slide.title?.ar || slide.title?.en || slide.title?.es || ""
           return (
             <div
               key={slide._id}
