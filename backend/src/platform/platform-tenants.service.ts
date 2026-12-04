@@ -6,6 +6,8 @@ import {
   liveTenantMap,
   TenantConnectionService,
 } from '../common/helpers/dynamic-connection';
+import { DEFAULT_PRIMARY_COLOR } from '../common/tenant/store-seo';
+import type { StoreInfo } from '../common/tenant/store-info';
 import { TenantRecord } from '../common/tenant/tenant-registry';
 import { DEFAULT_PLAN, StorePlan } from '../common/tenant/store-plan';
 import { resolveStoreLanguages, type StoreLanguage } from '../common/tenant/store-languages';
@@ -32,6 +34,9 @@ export interface TenantView {
   team: boolean;
   /** Whether the online-payments add-on is on; the store then manages its own gateway keys. */
   onlinePayments: boolean;
+  /** The main colour of its site and dashboard, the default filled in. */
+  primaryColor: string;
+  siteInfo: StoreInfo;
   /** The connection string with any user:password replaced by `***`. */
   database: string;
   /** Whether this API instance holds an open connection to it right now. */
@@ -52,6 +57,9 @@ export interface TenantCheck {
 export function redactMongoUri(uri: string): string {
   return uri.replace(/^(mongodb(?:\+srv)?:\/\/)[^@/]*@/i, '$1***@');
 }
+
+/** Plain data only: empty fields would be stored as null. */
+const plainInfo = (info: StoreInfo) => JSON.parse(JSON.stringify(info)) as StoreInfo;
 
 const stripSlash = (url: string) => url.replace(/\/+$/, '');
 
@@ -84,8 +92,11 @@ export class PlatformTenantsService {
       ...(dto.maxWarehouses ? { maxWarehouses: dto.maxWarehouses } : {}),
       ...(dto.team ? { team: true } : {}),
       ...(dto.onlinePayments ? { onlinePayments: true } : {}),
+      ...(dto.siteInfo ? { siteInfo: plainInfo(dto.siteInfo) } : {}),
+      ...(dto.primaryColor ? { primaryColor: dto.primaryColor } : {}),
     };
     this.assertValid([...records, record], registry.uri);
+    this.assertFrontendFree(records, record);
 
     await registry.create(record);
     await this.tenants.reload();
@@ -108,12 +119,16 @@ export class PlatformTenantsService {
       maxWarehouses: dto.maxWarehouses ?? current.maxWarehouses,
       team: dto.team ?? current.team,
       onlinePayments: dto.onlinePayments ?? current.onlinePayments,
+      primaryColor: dto.primaryColor ?? current.primaryColor,
+      siteInfo: dto.siteInfo ? plainInfo(dto.siteInfo) : current.siteInfo,
     };
     if (dto.extraFrontendUrls) next.extraFrontendUrls = dto.extraFrontendUrls.map(stripSlash);
     if (!next.extraFrontendUrls?.length) delete next.extraFrontendUrls;
     if (!next.maxWarehouses) delete next.maxWarehouses;
     if (!next.languages) delete next.languages;
     if (!next.defaultLanguage) delete next.defaultLanguage;
+    if (!next.siteInfo) delete next.siteInfo;
+    if (!next.primaryColor) delete next.primaryColor;
     // Orders-only and orders-with-stock stores never had books, so there is
     // nothing to start them from: they never become full.
     if ((current.plan === StorePlan.ORDERS || current.plan === StorePlan.STOCK) && next.plan === StorePlan.FULL) {
@@ -127,6 +142,7 @@ export class PlatformTenantsService {
       records.map((r) => (r.host === host ? next : r)),
       registry.uri,
     );
+    this.assertFrontendFree(records, next, current);
 
     await registry.replace(next);
     await this.tenants.reload();
@@ -201,6 +217,23 @@ export class PlatformTenantsService {
     }
   }
 
+  /**
+   * The storefront finds its store by its domain, so a domain given to two
+   * stores would open one of them on the other's data. Only newly added
+   * addresses are checked; local ones share hostnames and differ by port.
+   */
+  private assertFrontendFree(records: TenantRecord[], record: TenantRecord, before?: TenantRecord): void {
+    const domains = (r?: TenantRecord) =>
+      r ? [r.frontendUrl, ...(r.extraFrontendUrls ?? [])].flatMap((u) => (URL.canParse(u) ? [new URL(u).hostname] : [])) : [];
+    const primary = (r: TenantRecord) => r.aliasOf ?? r.host;
+    const known = new Set(domains(before));
+    for (const domain of domains(record)) {
+      if (known.has(domain) || /^(localhost|127\.0\.0\.1)$|\.localhost$/.test(domain)) continue;
+      const owner = records.find((r) => primary(r) !== primary(record) && r.host !== record.host && domains(r).includes(domain));
+      if (owner) throw new ConflictException(`${domain} is already the website of ${owner.host}`);
+    }
+  }
+
   private async withConnection<T>(record: TenantRecord, fn: (connection: Connection) => Promise<T>): Promise<T> {
     const connection = await mongoose
       .createConnection(record.mongoUri, { serverSelectionTimeoutMS: 5_000 })
@@ -224,6 +257,8 @@ export class PlatformTenantsService {
       maxWarehouses: record.maxWarehouses ?? DEFAULT_MAX_WAREHOUSES,
       team: record.team ?? false,
       onlinePayments: record.onlinePayments ?? false,
+      siteInfo: record.siteInfo?.currency ? { currency: record.siteInfo.currency } : {},
+      primaryColor: record.primaryColor ?? DEFAULT_PRIMARY_COLOR,
       database: redactMongoUri(record.mongoUri),
       connected: this.tenants.isConnected(record.host),
       createdAt: record.createdAt,

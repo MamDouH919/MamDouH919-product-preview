@@ -4,10 +4,13 @@
  * Priority:
  *   1. NEXT_PUBLIC_BACKEND_URL — explicit override (use this for local dev,
  *      where the backend runs on a different port, e.g. http://app.localhost:3055).
- *   2. Derived from the current host: `domain1.com` -> `https://api.domain1.com`.
+ *   2. The platform's answer for this domain (lib/storeDomain.ts). The browser
+ *      reads it from the page: <html data-backend-url>.
+ *   3. The list below, for when the platform can't be asked. New stores don't
+ *      need to be added to it.
  *
- * Leave NEXT_PUBLIC_BACKEND_URL unset in production so each tenant domain
- * automatically targets its own `api.<host>` backend.
+ * Leave NEXT_PUBLIC_BACKEND_URL unset in production: it would send every
+ * store to one backend.
  */
 const api: Record<string, string> = {
   "localhost": "http://localhost:3044",
@@ -26,21 +29,34 @@ const api: Record<string, string> = {
 
 export function getBackendUrl(): string {
   if (typeof window !== "undefined") {
-    return backendUrlForHost(window.location.hostname);
+    return (
+      process.env.NEXT_PUBLIC_BACKEND_URL ||
+      document.documentElement.dataset.backendUrl ||
+      backendUrlForHost(window.location.hostname)
+    );
   }
 
   return process.env.NEXT_PUBLIC_BACKEND_URL ?? "";
 }
 
+export const isLocalHost = (hostname: string) =>
+  hostname === "localhost" || hostname === "127.0.0.1" || hostname.endsWith(".localhost");
+
 /**
- * The backend for a given storefront host (port ignored). For server code —
- * metadata, sitemap, robots — which has a request host but no window.
+ * The backend for a storefront host (port ignored) as far as this file knows.
+ * Server code wants `resolveStoreDomain` (lib/storeDomain.ts), which asks the platform.
  */
 export function backendUrlForHost(host?: string | null): string {
   const override = process.env.NEXT_PUBLIC_BACKEND_URL;
   if (override) return override;
 
-  return api[host?.split(":")[0] ?? ""] ?? "";
+  const hostname = host?.split(":")[0].toLowerCase() ?? "";
+  if (Object.hasOwn(api, hostname)) return api[hostname];
+
+  // A new store on our own domain needs no entry: x.novaslash.com → api-x.novaslash.com.
+  // Only our domain: the host is the visitor's to choose, and the server fetches this URL.
+  const store = /^([a-z0-9-]+)\.novaslash\.com$/.exec(hostname)?.[1];
+  return store ? `https://api-${store}.novaslash.com` : "";
 }
 
 /**

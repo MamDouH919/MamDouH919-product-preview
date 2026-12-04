@@ -14,12 +14,13 @@ import { DeliveryFeeRefundPolicy } from '../settings/schemas/setting.schema';
 export const SHIPPING_POLICY_SLUG = 'shipping-policy';
 export const RETURN_POLICY_SLUG = 'return-policy';
 
+/** Filled in by the storefront as the page is shown (frontend/lib/storeText.ts), so it follows the store's settings. */
+export const STORE_NAME = '{{storeName}}';
+
 type Localized = { ar: string; en: string; es: string };
 type Lang = 'ar' | 'en' | 'es';
 
 export type PolicyInput = {
-  /** The store's name in each language; empty falls back to "our store". */
-  storeName?: Partial<Localized>;
   /** ISO 3166-1 alpha-2, e.g. "EG". */
   country?: string;
   /** How prices are written to shoppers ("ج.م" / "EGP"). */
@@ -89,6 +90,7 @@ function shippingPage(input: PolicyInput) {
       ? '<h2>Seguimiento de tu pedido</h2><p>Sigue tu pedido en cualquier momento en la página de <a href="/es/track">seguimiento de pedidos</a> o en Mis pedidos de tu cuenta.</p>'
       : '';
     return [
+      `<p>Esta política se aplica a todos los pedidos de ${STORE_NAME}.</p>`,
       '<h2>Dónde entregamos</h2>',
       `<p>Entregamos en la puerta de tu casa en ${where.es}.</p>`,
       '<h2>Coste de envío</h2>',
@@ -119,6 +121,7 @@ function shippingPage(input: PolicyInput) {
 
     return ar
       ? [
+          `<p>السياسة دي بتنطبق على كل طلبات ${STORE_NAME}.</p>`,
           '<h2>أماكن التوصيل</h2>',
           `<p>بنوصّل الطلبات لحد باب البيت في ${where.ar}.</p>`,
           '<h2>مصاريف التوصيل</h2>',
@@ -131,6 +134,7 @@ function shippingPage(input: PolicyInput) {
           `<p>كلمنا على ${contactLine(input, 'ar')} وهنحلها معاك في أسرع وقت.</p>`,
         ].join('')
       : [
+          `<p>This policy applies to all orders from ${STORE_NAME}.</p>`,
           '<h2>Where we deliver</h2>',
           `<p>We deliver to your door anywhere in ${where.en}.</p>`,
           '<h2>Delivery fee</h2>',
@@ -239,6 +243,7 @@ function returnPage(input: PolicyInput) {
 
     if (es)
       return [
+        `<p>Esta política se aplica a todas las compras en ${STORE_NAME}.</p>`,
         '<h2>Plazo de devolución</h2>',
         window,
         '<h2>Condiciones</h2>',
@@ -256,6 +261,7 @@ function returnPage(input: PolicyInput) {
 
     return ar
       ? [
+          `<p>السياسة دي بتنطبق على كل مشتريات ${STORE_NAME}.</p>`,
           '<h2>مدة الاسترجاع</h2>',
           window,
           '<h2>شروط الاسترجاع</h2>',
@@ -271,6 +277,7 @@ function returnPage(input: PolicyInput) {
           '<p>بعد ما نستلم المنتج ونراجعه، بنرجّعلك المبلغ بنفس طريقة الدفع خلال <strong>7 إلى 14 يوم عمل</strong>.</p>',
         ].join('')
       : [
+          `<p>This policy applies to all purchases from ${STORE_NAME}.</p>`,
           '<h2>Return window</h2>',
           window,
           '<h2>Conditions</h2>',

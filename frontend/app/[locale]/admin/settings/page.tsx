@@ -8,7 +8,6 @@ import { toast } from "sonner";
 import { Box, Button, CircularProgress, Stack, Tab, Tabs } from "@mui/material";
 import { useSettingsQuery, SETTINGS_QUERY_KEY } from "@/backend-api/settings/hooks";
 import { updateSettings } from "@/backend-api/settings/mutations";
-import { getBackendUri } from "@/utils/helperFunctions";
 import { useAppDispatch, useAppSelector } from "@/Store/store";
 import { changeBreadCrumbActions, resetBreadCrumbActions } from "@/Store/slices/bread-crumb";
 import { setSettings } from "@/Store/slices/settings";
@@ -19,11 +18,9 @@ import { useStoreModules } from "@/Hooks/useStoreModules";
 import { normalizeSocialKey } from "@/lib/social";
 import { ALL_LANGS, type SettingsFormValues } from "@/features/Settings/types";
 import SiteInfoSection from "@/features/Settings/SiteInfoSection";
-import SiteImagesSection from "@/features/Settings/SiteImagesSection";
 import DeliveryCountrySection from "@/features/Settings/DeliveryCountrySection";
 import ReturnsSection from "@/features/Settings/ReturnsSection";
 import PreordersSection from "@/features/Settings/PreordersSection";
-import AppearanceSection from "@/features/Settings/AppearanceSection";
 import StorefrontSection from "@/features/Settings/StorefrontSection";
 import CostPercentagesSection from "@/features/Settings/CostPercentagesSection";
 import ContentLanguagesSection from "@/features/Settings/ContentLanguagesSection";
@@ -46,16 +43,12 @@ const SettingsPage = () => {
     defaultValues: {
       siteTitle: Object.fromEntries(ALL_LANGS.map((l) => [l, ""])),
       siteDescription: Object.fromEntries(ALL_LANGS.map((l) => [l, ""])),
-      currency: Object.fromEntries(ALL_LANGS.map((l) => [l, ""])),
-      logo: null,
-      favicon: null,
       phone: "",
       whatsapp: "",
       landLine: "",
       email: "",
       address: "",
       socialMedia: [],
-      primaryColor: "#1976d2",
       country: "",
       returnWindowDays: "14",
       showPrices: true,
@@ -76,17 +69,8 @@ const SettingsPage = () => {
   useEffect(() => {
     if (settings) {
       reset({
-        siteTitle: Object.fromEntries(
-          ALL_LANGS.map((l) => [l, (settings.siteTitle as any)?.[l] || ""])
-        ),
-        siteDescription: Object.fromEntries(
-          ALL_LANGS.map((l) => [l, (settings.siteDescription as any)?.[l] || ""])
-        ),
-        currency: Object.fromEntries(
-          ALL_LANGS.map((l) => [l, (settings.currency as any)?.[l] || ""])
-        ),
-        logo: settings.logo ? getBackendUri(settings.logo) : null,
-        favicon: settings.favicon ? getBackendUri(settings.favicon) : null,
+        siteTitle: Object.fromEntries(ALL_LANGS.map((l) => [l, (settings.siteTitle as any)?.[l] || ""])),
+        siteDescription: Object.fromEntries(ALL_LANGS.map((l) => [l, (settings.siteDescription as any)?.[l] || ""])),
         phone: settings.phone ?? "",
         whatsapp: settings.whatsapp ?? "",
         landLine: settings.landLine ?? "",
@@ -94,7 +78,6 @@ const SettingsPage = () => {
         address: settings.address ?? "",
         // Old keys ("TWITTER") under their current name, so the select shows them.
         socialMedia: (settings.socialMedia ?? []).map((s) => ({ ...s, key: normalizeSocialKey(s.key) })),
-        primaryColor: settings.primaryColor ?? "#1976d2",
         country: settings.country ?? "",
         returnWindowDays: String(settings.returnWindowDays ?? 14),
         showPrices: settings.showPrices ?? true,
@@ -112,19 +95,14 @@ const SettingsPage = () => {
       ALL_LANGS.forEach((lang) => {
         const title = (data.siteTitle as any)?.[lang];
         const desc = (data.siteDescription as any)?.[lang];
-        const cur = (data.currency as any)?.[lang];
         if (title) formData.append(`siteTitle[${lang}]`, title);
         if (desc) formData.append(`siteDescription[${lang}]`, desc);
-        if (cur) formData.append(`currency[${lang}]`, cur);
       });
-      if (data.logo instanceof File) formData.append("logo", data.logo);
-      if (data.favicon instanceof File) formData.append("favicon", data.favicon);
       if (data.phone) formData.append("phone", data.phone);
       if (data.whatsapp) formData.append("whatsapp", data.whatsapp);
       if (data.landLine) formData.append("landLine", data.landLine);
       if (data.email) formData.append("email", data.email);
       if (data.address) formData.append("address", data.address);
-      if (data.primaryColor) formData.append("primaryColor", data.primaryColor);
       // Only a super admin may set it; the server seeds the country's zones.
       if (isSuper && sells && data.country) formData.append("country", data.country);
       if (sells && data.returnWindowDays !== "") formData.append("returnWindowDays", data.returnWindowDays);
@@ -171,9 +149,8 @@ const SettingsPage = () => {
       key: "general",
       label: t("general"),
       content: [
-        isSuper && <SiteInfoSection key="info" control={control} />,
-        isSuper && <SiteImagesSection key="images" control={control} logo={settings?.logo} favicon={settings?.favicon} />,
-        isSuper && <AppearanceSection key="appearance" control={control} />,
+        // Visible to all admins.
+        <SiteInfoSection key="info" control={control} />,
         multilingual && <ContentLanguagesSection key="langs" control={control} />,
       ].filter(Boolean),
     },

@@ -101,7 +101,8 @@ export class CartReminderWorker {
       .exec();
     if (!candidates.length) return 0;
 
-    const settings = await this.settingModel.findOne().select('siteTitle currency').lean().exec();
+    const settings = await this.settingModel.findOne().select('siteTitle').lean().exec();
+    const { currency } = this.tenants.getStoreInfo(host);
     let sent = 0;
 
     for (const customer of candidates) {
@@ -134,7 +135,7 @@ export class CartReminderWorker {
               name: customer.name,
               lines,
               storeName: settings?.siteTitle,
-              currency: settings?.currency,
+              currency,
               cartLink: `${this.frontend(host)}/${lang}/cart`,
               optOutLink: `${this.frontend(host)}/${lang}/cart-reminders?token=${encodeURIComponent(
                 this.cartService.optOutToken(String(customer._id), host),

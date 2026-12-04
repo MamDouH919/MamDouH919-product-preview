@@ -2,14 +2,15 @@ import { BadRequestException, ConflictException, Inject, Injectable, Logger, Not
 import { InjectModel } from '@nestjs/mongoose';
 import { randomUUID } from 'crypto';
 import { Connection, Model, Types } from 'mongoose';
-import { STORE_HOST, STORE_MODULES, TENANT_CONNECTION } from '../common/tenant/tenant.module';
+import { Setting } from '../settings/schemas/setting.schema';
+import type { StoreInfo } from '../common/tenant/store-info';
+import { STORE_HOST, STORE_INFO, STORE_MODULES, TENANT_CONNECTION } from '../common/tenant/tenant.module';
 import { StoreModule } from '../common/tenant/store-plan';
 import { withTransaction } from '../common/tenant/with-transaction';
 import { Order } from '../orders/schemas/order.schema';
 import { GatewayRefundState, Payment } from '../finance/schemas/payment.schema';
 import { OrderStatus, PaymentMethod } from '../orders/enums/order-status.enum';
 import { Customer } from '../customers/schemas/customer.schema';
-import { Setting } from '../settings/schemas/setting.schema';
 import { OrderNotificationsService } from '../orders/order-notifications.service';
 import { PaymentsService } from '../finance/payments.service';
 import { orderAmounts } from '../finance/order-money';
@@ -42,6 +43,7 @@ export class OnlinePaymentsService {
     // Emails to the customer. Optional so a service built by hand (tests, scripts) still works without mail.
     @Optional() private readonly notifications?: OrderNotificationsService,
     @Optional() @Inject(STORE_HOST) private readonly host?: string,
+    @Optional() @Inject(STORE_INFO) private readonly storeInfo: StoreInfo = {},
     @Optional() @InjectModel(Setting.name) private settingModel?: Model<Setting>,
   ) {}
 
@@ -57,11 +59,11 @@ export class OnlinePaymentsService {
       if (!order) return;
       const [customer, settings] = await Promise.all([
         this.customerModel.findById(order.customer).select('email').lean().exec(),
-        this.settingModel?.findOne().select('siteTitle currency').lean().exec(),
+        this.settingModel?.findOne().select('siteTitle').lean().exec(),
       ]);
       this.notifications[kind](
         order,
-        { host: this.host, customerEmail: customer?.email, storeName: settings?.siteTitle, currency: order.currency ?? settings?.currency },
+        { host: this.host, customerEmail: customer?.email, storeName: settings?.siteTitle, currency: order.currency ?? this.storeInfo.currency },
         amountMinor,
       );
     } catch (error) {

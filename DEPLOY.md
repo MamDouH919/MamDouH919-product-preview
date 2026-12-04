@@ -172,6 +172,13 @@ npm run finance:backfill -- $HOST           # report
 npm run finance:backfill -- $HOST --apply
 ```
 
+Logos, colours and currency labels moved from each store's settings to the platform. Copy them **before restarting**, or stores lose them — new orders would be saved without a currency label. One run covers every store; on a new server, run it before `import:tenant-seo`, which would otherwise fill in the logos first.
+
+```bash
+npm run migrate:branding                    # report
+npm run migrate:branding -- --apply
+```
+
 **Only if you are moving images to Cloudflare R2** (the R2 variables must be set first):
 
 ```bash
@@ -265,8 +272,11 @@ Generate a random secret with `openssl rand -hex 32`.
 ### Frontend `.env.local`
 
 ```env
-NEXT_PUBLIC_BACKEND_URL=https://api-gravity.novaslash.com
+# The API, by any of its hosts. The website asks it which API each store's domain
+# belongs to. Read at start: `pm2 restart web` after changing it, no build.
+PLATFORM_API_URL=http://127.0.0.1:3023
 NEXT_PUBLIC_PORT=3000
+# NEXT_PUBLIC_BACKEND_URL=...  # only for a server with ONE store: it sends every domain to that API
 ```
 
 `NEXT_PUBLIC_*` values are built into the frontend, so **run `npm run build` again after changing them**.

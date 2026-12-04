@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { backendUrlForHost } from './lib/getBackendUrl';
+import { isLocalHost } from './lib/getBackendUrl';
+import { resolveStoreDomain } from './lib/storeDomain';
 import {
   FALLBACK_LOCALES,
   isStaffPath,
@@ -11,12 +12,6 @@ import {
 } from './lib/locales';
 
 const PUBLIC_FILE = /\.(.*)$/;
-
-/** Alias host → canonical host, per tenant, so search engines see a single site. */
-const CANONICAL_HOST: Record<string, string> = {
-  'www.nuxi-eg.com': 'nuxi-eg.com',
-  'www.ayotk.com': 'ayotk.com',
-};
 
 // ── The store's languages ──────────────────────────────────────────────────
 // Asked of the API (an in-memory read there) and kept here per host, so a
@@ -40,7 +35,7 @@ const localesCache = new Map<string, { value: StoreLocales | null; expires: numb
 const localesInflight = new Map<string, Promise<StoreLocales | null>>();
 
 async function fetchStoreLocales(host: string): Promise<StoreLocales | null> {
-  const backendUrl = backendUrlForHost(host);
+  const { backendUrl } = await resolveStoreDomain(host);
   let value: StoreLocales | null = null;
   if (backendUrl) {
     try {
@@ -99,10 +94,10 @@ export async function proxy(req: NextRequest) {
 
   const host = (req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? req.nextUrl.host).split(',')[0].trim();
 
-  // Per-tenant: an alias host permanently redirects to its canonical host.
-  // Only hosts listed in CANONICAL_HOST are touched; every other tenant is unaffected.
+  // The www. twin of a store's domain permanently redirects to the store's
+  // own address, so search engines see a single site.
   const hostname = host.split(':')[0];
-  const canonicalHost = CANONICAL_HOST[hostname];
+  const { canonicalHost } = await resolveStoreDomain(host);
   if (canonicalHost) {
     return NextResponse.redirect(`https://${canonicalHost}${pathname}${req.nextUrl.search}`, 301);
   }
@@ -112,7 +107,7 @@ export async function proxy(req: NextRequest) {
   // instead of the site's favicon). Only when the proxy in front says the
   // request came in over http; local development is left alone.
   const proto = (req.headers.get('x-forwarded-proto') ?? '').split(',')[0].trim();
-  const isLocal = hostname === 'localhost' || hostname === '127.0.0.1' || hostname.endsWith('.localhost');
+  const isLocal = isLocalHost(hostname);
   if (proto === 'http' && !isLocal) {
     return NextResponse.redirect(`https://${host}${pathname}${req.nextUrl.search}`, 301);
   }

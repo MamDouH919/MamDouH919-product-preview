@@ -19,9 +19,14 @@ export type TenantSeo = {
   /** Optional: Spanish pages fall back to the English copy. */
   es?: LocaleSeo;
   icons: Metadata["icons"];
-  manifest: string;
-  /** Open Graph / Twitter share image. */
-  ogImage: string;
+  manifest?: string;
+  /** Logo under /public, for stores with no logo on the platform dashboard. */
+  ogImage?: string;
+  /** Images uploaded on the platform dashboard, as absolute URLs. */
+  iconUrl?: string;
+  logoUrl?: string;
+  /** Ready-made 1200×630 share image, used as it is. */
+  shareImageUrl?: string;
   contentSiteVerify?: string;
   /**
    * Google Analytics 4 measurement ID ("G-XXXXXXXXXX"). Per store, not an env

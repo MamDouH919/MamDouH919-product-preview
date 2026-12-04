@@ -29,7 +29,7 @@ mahmoud-feda/
 
 **Admin dashboard (`/[locale]/admin`)**
 - CRUD for products (with variants, tags, multiple images), categories, sub-categories, banners and content sections
-- Site settings: title, description, logo, favicon, phone/WhatsApp/email/address, social media, primary color, currency
+- Site settings: title, description, phone/WhatsApp/email/address, social media
 - Drag-and-drop ordering (`@dnd-kit`) and rich text editing (TipTap)
 - Stock tracking with an append-only movement ledger, low-stock flags and stock takes
 - Orders: list with status filter and search, order detail, status changes (confirm → ship → deliver, or cancel) with an audit trail
@@ -96,7 +96,7 @@ backend/uploads/
 
 Because every tenant has a separate database, tenant data is isolated by construction — no `tenantId` column and no risk of a missing `where` clause leaking one store's products into another. Per-tenant `frontendUrl` is also what password-reset emails link to, so a reset requested on one storefront can never point at another.
 
-On the frontend, `frontend/config.json` holds per-deployment app config (languages, default language, RTL languages, theme color), and the `tenant` Redux slice (`frontend/Store/slices/tenant.ts`) carries the active tenant's logo and currency into the UI. Visual identity beyond that — site title, favicon, primary color, contact details — lives in the `settings` collection, so it is per-tenant data rather than code.
+On the frontend, `frontend/config.json` holds per-deployment app config (languages, default language, RTL languages, theme color), and the `tenant` Redux slice (`frontend/Store/slices/tenant.ts`) carries the active tenant's logo and currency into the UI. Visual identity beyond that — site title, description, contact details — lives in the `settings` collection, so it is per-tenant data rather than code. The currency label, logo, icon and primary color are set on the platform dashboard and kept in the tenant registry; `GET /settings` returns all but the icon with the rest.
 
 ### Adding a tenant
 
@@ -122,7 +122,7 @@ All user-facing text uses a shared `LocalizedField` (`{ en, ar }`), so a single 
 | `SubCategory` | belongs to a category, same shape |
 | `Banner` | `image`, `title`, `description`, `active`, `weight` |
 | `Section` | `sectionName`, `title`, `description`, `image`, `type` (`DEFAULT` / `HIGHLIGHTS` / `GALLERY` / `LINKS`), `highlights[]`, `gallery[]`, `links[]` |
-| `Setting` | site title/description, logo, favicon, phone, whatsapp, landline, email, address, `socialMedia[]`, `primaryColor`, `currency` |
+| `Setting` | site title/description, phone, whatsapp, landline, email, address, `socialMedia[]` |
 | `User` | `name`, `email`, `password` (bcrypt), `isVerified`, `roleId`, `isSuper` |
 | `Role` | `name`, `permissions[{ resource, actions }]` |
 | `Subscribe` | newsletter signups (`email` required and de-duplicated; names optional) |

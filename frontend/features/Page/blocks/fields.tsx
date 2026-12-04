@@ -1,5 +1,6 @@
 "use client";
 
+import { STORE_NAME_PLACEHOLDER } from "@/lib/storeText";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -81,6 +82,7 @@ export function LRichText({
   onChange: (v: LocalizedField) => void;
   lang: Lang;
 }) {
+  const { t } = useTranslation();
   return (
     <Stack spacing={1}>
       <Typography variant="caption" fontWeight={600} color="text.secondary">
@@ -95,6 +97,9 @@ export function LRichText({
           lang={lang}
         />
       </Box>
+      <Typography variant="caption" color="text.secondary">
+        {t("storeNamePlaceholderHint")} <bdi dir="ltr">{STORE_NAME_PLACEHOLDER}</bdi>
+      </Typography>
     </Stack>
   );
 }

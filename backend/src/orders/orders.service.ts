@@ -8,10 +8,12 @@ import {
   InternalServerErrorException,
   Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { ClientSession, Connection, Model, QueryFilter, Types } from 'mongoose';
-import { STORE_MODULES, TENANT_CONNECTION } from '../common/tenant/tenant.module';
+import type { StoreInfo } from '../common/tenant/store-info';
+import { STORE_INFO, STORE_MODULES, TENANT_CONNECTION } from '../common/tenant/tenant.module';
 import { StoreModule } from '../common/tenant/store-plan';
 import { withTransaction } from '../common/tenant/with-transaction';
 import { DEFAULT_CURRENCY, formatMinor, MoneyError } from '../common/money/money';
@@ -165,6 +167,7 @@ export class OrdersService {
     private readonly onlinePayments: OnlinePaymentsService,
     private readonly tenants: TenantConnectionService,
     @Inject(STORE_MODULES) private readonly modules: readonly StoreModule[],
+    @Optional() @Inject(STORE_INFO) private readonly storeInfo: StoreInfo = {},
   ) {}
 
   /** Whether orders take stock off the shelf. Without it every product sells as if untracked. */
@@ -1299,10 +1302,10 @@ export class OrdersService {
   }> {
     const settings = await this.settingModel
       .findOne()
-      .select('currency currencyCode siteTitle timezone')
+      .select('currencyCode siteTitle timezone')
       .exec();
     return {
-      currency: settings?.currency,
+      currency: this.storeInfo.currency,
       currencyCode: settings?.currencyCode ?? DEFAULT_CURRENCY,
       storeName: settings?.siteTitle,
       timezone: safeTimeZone(settings?.timezone),

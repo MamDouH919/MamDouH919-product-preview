@@ -17,6 +17,7 @@ import PhoneOutlined from '@mui/icons-material/PhoneOutlined';
 import EmailOutlined from '@mui/icons-material/EmailOutlined';
 import WhatsApp from '@mui/icons-material/WhatsApp';
 import { useAppSelector } from '@/Store/store';
+import { fillStoreText } from "@/lib/storeText";
 import { useStoreModules } from '@/Hooks/useStoreModules';
 import { getBackendUri, getLocalizedString } from '@/utils/helperFunctions';
 import { useSettingsQuery } from '@/backend-api/settings/hooks';
@@ -119,7 +120,7 @@ const Footer = () => {
     // { href: '/about', label: t('aboutUs') },
     ...(navPages ?? [])
       .filter((p) => p.showInFooter)
-      .map((p) => ({ href: `/${p.slug}`, label: getLocalizedString(p.title, lang) })),
+      .map((p) => ({ href: `/${p.slug}`, label: fillStoreText(getLocalizedString(p.title, lang), settings, lang) })),
     ...(has('orders') ? [{ href: '/track', label: t('trackOrder') }] : []),
     { href: '/contact', label: t('contactUs') },
   ];

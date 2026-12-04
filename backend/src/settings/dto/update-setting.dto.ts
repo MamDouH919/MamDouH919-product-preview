@@ -26,14 +26,6 @@ export class UpdateSettingDto {
 
   @IsOptional()
   @IsString()
-  logo?: string;
-
-  @IsOptional()
-  @IsString()
-  favicon?: string;
-
-  @IsOptional()
-  @IsString()
   phone?: string;
 
   @IsOptional()
@@ -57,15 +49,6 @@ export class UpdateSettingDto {
   @ValidateNested({ each: true })
   @Type(() => SocialMediaItemDto)
   socialMedia?: SocialMediaItemDto[];
-
-  @IsOptional()
-  @IsString()
-  primaryColor?: string;
-
-  @IsOptional()
-  @ValidateNested()
-  @Type(() => LocalizedFieldDto)
-  currency?: LocalizedFieldDto;
 
   @IsOptional()
   @IsIn(SUPPORTED_COUNTRIES)

@@ -20,8 +20,8 @@ export type Setting = {
   _id: string;
   siteTitle?: LocalizedField;
   siteDescription?: LocalizedField;
+  /** Set by the platform, as is `primaryColor`. */
   logo?: string;
-  favicon?: string;
   phone?: string;
   whatsapp?: string;
   landLine?: string;
@@ -29,6 +29,7 @@ export type Setting = {
   address?: string;
   socialMedia?: SocialMediaItem[];
   primaryColor?: string;
+  /** Set by the platform: how the currency is written. */
   currency?: LocalizedField;
   /** ISO country code the store delivers in; set by a super admin. */
   country?: string;

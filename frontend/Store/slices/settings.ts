@@ -7,7 +7,6 @@ export interface SettingsState {
     siteTitle?: Record<string, string>;
     siteDescription?: Record<string, string>;
     logo?: string;
-    favicon?: string;
     primaryColor?: string;
     currency?: Record<string, string>;
     phone?: string;
@@ -30,7 +29,6 @@ export const toSettingsState = (settings: any): SettingsState => ({
     siteTitle: settings.siteTitle,
     siteDescription: settings.siteDescription,
     logo: settings.logo,
-    favicon: settings.favicon,
     primaryColor: settings.primaryColor,
     currency: settings.currency,
     phone: settings.phone,
@@ -51,14 +49,11 @@ export const settingsSlice = createSlice({
         setSettings: (state, action: PayloadAction<SettingsState>) => {
             return { ...state, ...action.payload };
         },
-        updateColor: (state, action: PayloadAction<string>) => {
-            return { ...state, primaryColor: action.payload };
-        },
         resetSettings: () => initialState,
     },
 });
 
-export const { setSettings, updateColor, resetSettings } = settingsSlice.actions;
+export const { setSettings, resetSettings } = settingsSlice.actions;
 export const selectSettings = (state: RootState) => state.settings;
 
 export default settingsSlice.reducer;

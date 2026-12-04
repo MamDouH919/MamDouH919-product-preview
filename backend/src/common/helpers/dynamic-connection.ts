@@ -13,6 +13,8 @@ import { tenantSchemas } from '../tenant/tenant-schemas';
 import { supportsTransactions } from '../tenant/with-transaction';
 import { TenantRecord, TenantRegistry } from '../tenant/tenant-registry';
 import { DEFAULT_PLAN, PLAN_MODULES, StoreModule, StorePlan } from '../tenant/store-plan';
+import type { StoreInfo } from '../tenant/store-info';
+import { DEFAULT_PRIMARY_COLOR, type StoreSeo } from '../tenant/store-seo';
 import { resolveStoreLanguages, StoreLanguages } from '../tenant/store-languages';
 
 /** How often each instance re-reads the registry, so edits made on another instance arrive. */
@@ -51,6 +53,12 @@ export interface TenantConfig {
     team?: boolean;
     /** The online-payments add-on (StoreModule.ONLINE_PAYMENTS). Left out means off. An alias follows its primary host. */
     onlinePayments?: boolean;
+    /** The site's and dashboard's main colour, "#rrggbb". Left out means DEFAULT_PRIMARY_COLOR. An alias follows its primary host. */
+    primaryColor?: string;
+    /** The store's currency label. An alias follows its primary host. */
+    siteInfo?: StoreInfo;
+    /** Search and sharing data for the storefront. An alias follows its primary host. */
+    seo?: StoreSeo;
 }
 
 /** Stores the platform hasn't given a warehouse allowance keep the one main warehouse. */
@@ -105,7 +113,7 @@ export function validateTenantMap(map: Record<string, TenantConfig>): void {
  */
 export function liveTenantMap(records: TenantRecord[]): Record<string, TenantConfig> {
     const all: Record<string, TenantConfig> = {};
-    for (const { host, mongoUri, frontendUrl, extraFrontendUrls, aliasOf, plan, languages, defaultLanguage, maxWarehouses, team, onlinePayments } of records) {
+    for (const { host, mongoUri, frontendUrl, extraFrontendUrls, aliasOf, plan, languages, defaultLanguage, maxWarehouses, team, onlinePayments, primaryColor, siteInfo, seo } of records) {
         all[host] = {
             mongoUri,
             frontendUrl,
@@ -114,6 +122,9 @@ export function liveTenantMap(records: TenantRecord[]): Record<string, TenantCon
             ...(maxWarehouses ? { maxWarehouses } : {}),
             ...(team ? { team } : {}),
             ...(onlinePayments ? { onlinePayments } : {}),
+            ...(primaryColor ? { primaryColor } : {}),
+            ...(siteInfo ? { siteInfo } : {}),
+            ...(seo ? { seo } : {}),
             ...(languages?.length ? { languages } : {}),
             ...(defaultLanguage ? { defaultLanguage } : {}),
             ...(aliasOf ? { aliasOf } : {}),
@@ -274,6 +285,31 @@ export class TenantConnectionService implements OnModuleInit, OnModuleDestroy {
         return resolveStoreLanguages(host, primary?.languages, primary?.defaultLanguage);
     }
 
+    /** The store's search and sharing data; an alias answers with its primary host's. */
+    getSeo(host: string): StoreSeo {
+        const tenantMap = this.loadTenantMap();
+        const own = Object.prototype.hasOwnProperty.call(tenantMap, host) ? tenantMap[host] : undefined;
+        const primary = own?.aliasOf !== undefined ? tenantMap[own.aliasOf] : own;
+        return primary?.seo ?? {};
+    }
+
+    /** The store's currency label; an alias answers with its primary host's. */
+    getStoreInfo(host: string): StoreInfo {
+        const tenantMap = this.loadTenantMap();
+        const own = Object.prototype.hasOwnProperty.call(tenantMap, host) ? tenantMap[host] : undefined;
+        const primary = own?.aliasOf !== undefined ? tenantMap[own.aliasOf] : own;
+        const currency = primary?.siteInfo?.currency;
+        return currency ? { currency } : {};
+    }
+
+    /** The logo and colour of the store's site and dashboard; an alias answers with its primary host's. */
+    getBranding(host: string): { logo?: string; primaryColor: string } {
+        const tenantMap = this.loadTenantMap();
+        const own = Object.prototype.hasOwnProperty.call(tenantMap, host) ? tenantMap[host] : undefined;
+        const primary = own?.aliasOf !== undefined ? tenantMap[own.aliasOf] : own;
+        return { logo: primary?.seo?.logo, primaryColor: primary?.primaryColor ?? DEFAULT_PRIMARY_COLOR };
+    }
+
     /** How many warehouses the store may keep; an alias answers with its primary host's. */
     getMaxWarehouses(host: string): number {
         const tenantMap = this.loadTenantMap();
@@ -306,6 +342,26 @@ export class TenantConnectionService implements OnModuleInit, OnModuleDestroy {
         return Object.prototype.hasOwnProperty.call(tenantMap, host)
             ? tenantMap[host].frontendUrl
             : undefined;
+    }
+
+    /**
+     * The store a storefront hostname belongs to, by its registered frontend
+     * URLs. `canonicalHost` is set when the hostname is only the www. twin (or
+     * the bare twin) of the store's main address.
+     */
+    findStorefront(hostname: string): { host: string; canonicalHost: string | null } | null {
+        const stores = Object.entries(this.loadTenantMap());
+        const hostOf = (url: string) => (URL.canParse(url) ? new URL(url).hostname : undefined);
+        // A store's main address wins over another's extra one.
+        const match =
+            stores.find(([, cfg]) => cfg.aliasOf === undefined && hostOf(cfg.frontendUrl) === hostname) ??
+            stores.find(([, cfg]) => [cfg.frontendUrl, ...(cfg.extraFrontendUrls ?? [])].some((u) => hostOf(u) === hostname));
+        if (!match) return null;
+
+        const host = match[1].aliasOf ?? match[0];
+        const main = hostOf(this.getTenantConfig(host).frontendUrl);
+        const twins = main !== undefined && (main === `www.${hostname}` || hostname === `www.${main}`);
+        return { host, canonicalHost: twins ? main : null };
     }
 
     /** Every tenant's frontend origin — used to build the CORS allowlist. */

@@ -6,10 +6,12 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { ClientSession, Connection, Model, QueryFilter, Types } from 'mongoose';
-import { STORE_MODULES, TENANT_CONNECTION } from '../common/tenant/tenant.module';
+import type { StoreInfo } from '../common/tenant/store-info';
+import { STORE_INFO, STORE_MODULES, TENANT_CONNECTION } from '../common/tenant/tenant.module';
 import { StoreModule } from '../common/tenant/store-plan';
 import { withTransaction } from '../common/tenant/with-transaction';
 import { InventoryService } from '../inventory/inventory.service';
@@ -60,6 +62,7 @@ export class ReturnsService {
     private readonly inventory: InventoryService,
     @Inject(TENANT_CONNECTION) private connection: Connection,
     @Inject(STORE_MODULES) private readonly modules: readonly StoreModule[],
+    @Optional() @Inject(STORE_INFO) private readonly storeInfo: StoreInfo = {},
   ) {}
 
   // ── Customer ────────────────────────────────────────────────────────────────
@@ -390,7 +393,7 @@ export class ReturnsService {
     // Context lookups are best effort too: a missing email just means no customer mail.
     Promise.all([
       this.customerModel.findById(order.customer).select('email').lean().exec(),
-      this.settingModel.findOne().select('siteTitle currency').lean().exec(),
+      this.settingModel.findOne().select('siteTitle').lean().exec(),
     ])
       .then(([customer, settings]) =>
         this.notifications.statusChanged(
@@ -400,7 +403,7 @@ export class ReturnsService {
             order,
             customerEmail: customer?.email,
             storeName: settings?.siteTitle,
-            currency: order.currency ?? settings?.currency,
+            currency: order.currency ?? this.storeInfo.currency,
           },
           note,
         ),

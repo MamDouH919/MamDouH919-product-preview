@@ -421,6 +421,7 @@ describe('Online payments', () => {
         store.payments,
         mailer as never,
         'shop.test',
+        {},
         db.model('Setting') as never,
       );
     beforeEach(() => {
@@ -574,6 +575,7 @@ describe('Online payments', () => {
         store.payments,
         mailer as never,
         'shop.test',
+        {},
         db.model('Setting') as never,
       );
       // Cancelling asks this service to send the money back.

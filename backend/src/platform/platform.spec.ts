@@ -8,6 +8,12 @@ import { TenantConnectionService } from '../common/helpers/dynamic-connection';
 import { AuthenticationGuard } from '../guards/authentication.guard';
 import { PlatformAuthGuard } from '../guards/platform-auth.guard';
 import { PlatformAuthService } from './platform-auth.service';
+import sharp from 'sharp';
+import { rm } from 'fs/promises';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
+import { PlatformSeoService } from './platform-seo.service';
+import { SaveSeoDto } from './dto/seo.dto';
 import { PlatformTenantsService } from './platform-tenants.service';
 import { StoreModule, StorePlan } from '../common/tenant/store-plan';
 
@@ -190,6 +196,80 @@ describe('Tenant registry', () => {
     await service.remove('us.test');
   });
 
+  it('keeps the currency label on the tenant, for it and its aliases, through other edits', async () => {
+    expect(tenants.getStoreInfo('shop.test')).toEqual({});
+    const siteInfo = { currency: { en: 'EGP', ar: undefined } };
+    await service.update('shop.test', { siteInfo });
+    await service.update('shop.test', { frontendUrl: 'http://shop.test' });
+    expect(tenants.getStoreInfo('www.shop.test')).toStrictEqual({ currency: { en: 'EGP' } });
+  });
+
+  it('keeps the logo and colour on the tenant, for it and its aliases, through other edits', async () => {
+    expect(tenants.getBranding('shop.test')).toEqual({ logo: undefined, primaryColor: '#1976d2' });
+    expect((await service.update('shop.test', { primaryColor: '#ff0000' })).primaryColor).toBe('#ff0000');
+    await tenants.getRegistry().setSeo('shop.test', { logo: '/uploads/x.webp' });
+    await service.update('shop.test', { frontendUrl: 'http://shop.test' });
+    expect(tenants.getBranding('www.shop.test')).toEqual({ logo: '/uploads/x.webp', primaryColor: '#ff0000' });
+    await tenants.getRegistry().setSeo('shop.test', { logo: undefined });
+    await tenants.reload();
+  });
+
+  it('keeps a store\'s SEO texts, for it and its aliases, through other edits', async () => {
+    const seo = new PlatformSeoService(tenants);
+    expect(tenants.getSeo('shop.test')).toEqual({});
+    const en = { title: 'Shop | Things', description: 'All the things' };
+    await seo.saveTexts('shop.test', { siteName: 'Shop', locales: { en }, gaId: 'G-ABC' });
+    expect(tenants.getSeo('www.shop.test')).toEqual({ siteName: 'Shop', locales: { en }, gaId: 'G-ABC' });
+
+    await service.update('shop.test', { mongoUri: store('shop') });
+    expect(tenants.getSeo('shop.test').siteName).toBe('Shop');
+
+    await seo.saveTexts('shop.test', { siteName: 'Shop 2', locales: { en } });
+    expect(tenants.getSeo('shop.test')).toEqual({ siteName: 'Shop 2', locales: { en } });
+    await expect(seo.saveTexts('www.shop.test', { siteName: 'x' })).rejects.toThrow(/alias/);
+    await expect(seo.get('nobody.test')).rejects.toThrow(NotFoundException);
+  });
+
+  it('accepts suitable SEO images only, and keeps them apart from the texts', async () => {
+    for (const key of ['R2_ACCOUNT_ID', 'R2_BUCKET']) delete process.env[key];
+    const seo = new PlatformSeoService(tenants);
+    const png = (width: number, height: number) =>
+      sharp({ create: { width, height, channels: 4, background: '#f00' } }).png().toBuffer();
+    try {
+      await expect(seo.saveImage('shop.test', 'icon', await png(200, 200))).rejects.toThrow(/512×512/);
+      await expect(seo.saveImage('shop.test', 'icon', await png(1024, 600))).rejects.toThrow(/square/);
+      await expect(seo.saveImage('shop.test', 'shareImage', await png(1200, 1200))).rejects.toThrow(/1200×630/);
+      await expect(seo.saveImage('shop.test', 'logo', Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>'))).rejects.toThrow(BadRequestException);
+      await expect(seo.saveImage('shop.test', '__proto__', await png(600, 600))).rejects.toThrow(NotFoundException);
+
+      await seo.saveImage('shop.test', 'icon', await png(1024, 1024));
+      await seo.saveImage('shop.test', 'shareImage', await png(2400, 1260));
+      const saved = await seo.saveTexts('shop.test', { siteName: 'Shop 3' });
+      expect(saved.icon).toMatch(/^\/uploads\/shop\.test\/brand\/icon-.*\.png$/);
+      expect(await sharp(`.${saved.shareImage}`).metadata()).toMatchObject({ width: 1200, height: 630, format: 'jpeg' });
+
+      await seo.removeImage('shop.test', 'icon');
+      expect(tenants.getSeo('shop.test').icon).toBeUndefined();
+      expect(tenants.getSeo('shop.test').siteName).toBe('Shop 3');
+    } finally {
+      await rm('./uploads/shop.test', { recursive: true, force: true });
+    }
+  });
+
+  it('checks SEO texts, and reads the code out of a pasted verification tag', async () => {
+    const dto = plainToInstance(SaveSeoDto, {
+      siteName: ' Shop ',
+      locales: { en: { title: 'T', description: 'D', h1: '' } },
+      googleVerification: '<meta name="google-site-verification" content="abc-DEF_1234567" />',
+      gaId: '',
+    });
+    expect(await validate(dto)).toEqual([]);
+    expect(dto).toMatchObject({ siteName: 'Shop', googleVerification: 'abc-DEF_1234567', gaId: undefined });
+
+    const bad = plainToInstance(SaveSeoDto, { siteName: 'S', locales: { en: { title: 'T', description: 'D', titleTemplate: 'x' } }, gaId: "G-1');alert(1)" });
+    expect((await validate(bad)).map((e) => e.property).sort()).toEqual(['gaId', 'locales']);
+  });
+
   it('never moves an orders-only store to the full shop', async () => {
     await service.update('shop.test', { plan: StorePlan.ORDERS });
     await expect(service.update('shop.test', { plan: StorePlan.FULL })).rejects.toThrow(/without books/);
@@ -200,6 +280,30 @@ describe('Tenant registry', () => {
     await service.update('shop.test', { plan: StorePlan.STOCK });
     await expect(service.update('shop.test', { plan: StorePlan.FULL })).rejects.toThrow(/without books/);
     expect(tenants.getPlan('shop.test')).toBe(StorePlan.STOCK);
+  });
+
+  it('finds a store by its website domain, and names the main address of a www. twin', async () => {
+    await service.create({
+      host: 'api.brand.test',
+      mongoUri: store('brand'),
+      frontendUrl: 'https://brand.test',
+      extraFrontendUrls: ['https://www.brand.test', 'https://other.test'],
+    });
+    expect(tenants.findStorefront('brand.test')).toEqual({ host: 'api.brand.test', canonicalHost: null });
+    expect(tenants.findStorefront('www.brand.test')).toEqual({ host: 'api.brand.test', canonicalHost: 'brand.test' });
+    expect(tenants.findStorefront('other.test')).toEqual({ host: 'api.brand.test', canonicalHost: null });
+    expect(tenants.findStorefront('unknown.test')).toBeNull();
+
+    await expect(
+      service.create({ host: 'api.copy.test', mongoUri: store('copy2'), frontendUrl: 'https://www.brand.test' }),
+    ).rejects.toThrow(/already the website of api.brand.test/);
+    // Its own addresses are no conflict when it is edited.
+    await service.update('api.brand.test', { frontendUrl: 'https://brand.test', extraFrontendUrls: ['https://www.brand.test'] });
+    expect(tenants.findStorefront('other.test')).toBeNull();
+
+    await service.update('api.brand.test', { disabled: true });
+    expect(tenants.findStorefront('brand.test')).toBeNull();
+    await service.remove('api.brand.test');
   });
 
   it('refuses to delete a store that still has aliases', async () => {

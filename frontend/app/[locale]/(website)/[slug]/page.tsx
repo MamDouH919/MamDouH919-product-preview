@@ -2,7 +2,8 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import CustomPageClient from "./_CustomPageClient"
 import { withBackend } from "@/lib/getBackendUrl"
-import { fetchBackendResult, metaDescription, pageMetadata, requestBackendUrl } from "@/lib/seo"
+import { fetchBackend, fetchBackendResult, metaDescription, pageMetadata, requestBackendUrl } from "@/lib/seo"
+import { fillStoreText, type StoreTexts } from "@/lib/storeText"
 import { loc } from "@/lib/productOffer"
 import { Prefetched } from "@/lib/prefetch"
 import { PAGES_QUERY_KEY } from "@/backend-api/pages/hooks"
@@ -27,17 +28,21 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const slug = decodeURIComponent(rawSlug)
   // Resolved from the request host: the env override is unset in production,
   // which left every custom page without a title or description.
-  const [result, backendUrl] = await Promise.all([getPage(slug), requestBackendUrl()])
+  const [result, backendUrl, store] = await Promise.all([
+    getPage(slug),
+    requestBackendUrl(),
+    fetchBackend<StoreTexts>("/settings", 60),
+  ])
   if (!result.ok) return {}
 
   const page = result.data
-  const title = loc(page.metaTitle, locale) || loc(page.title, locale)
+  const title = fillStoreText(loc(page.metaTitle, locale) || loc(page.title, locale), store, locale)
 
   return pageMetadata({
     locale,
     path: `/${encodeURIComponent(slug)}`,
     title,
-    description: metaDescription(loc(page.metaDescription, locale)) || undefined,
+    description: metaDescription(fillStoreText(loc(page.metaDescription, locale), store, locale)) || undefined,
     image: page.ogImage ? { url: withBackend(backendUrl, page.ogImage), width: 1200, height: 630, alt: title } : undefined,
   })
 }

@@ -15,6 +15,7 @@ import {
   IsString,
   IsUrl,
   Matches,
+  MaxLength,
   MinLength,
   ValidateNested,
 } from 'class-validator';
@@ -29,6 +30,36 @@ const URL_OPTIONS = { require_tld: false, require_protocol: true, protocols: ['h
 const lowerTrim = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim().toLowerCase() : value;
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
+
+/** An empty text means "not set", so another language's can stand in for it. */
+const trimOptional = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() || undefined : value);
+
+export class StoreTextDto {
+  @IsOptional()
+  @Transform(trimOptional)
+  @IsString()
+  @MaxLength(40)
+  ar?: string;
+
+  @IsOptional()
+  @Transform(trimOptional)
+  @IsString()
+  @MaxLength(40)
+  en?: string;
+
+  @IsOptional()
+  @Transform(trimOptional)
+  @IsString()
+  @MaxLength(40)
+  es?: string;
+}
+
+export class StoreInfoDto {
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => StoreTextDto)
+  currency?: StoreTextDto;
+}
 
 export class CreateTenantDto {
   @ApiProperty({ example: 'shop.example.com' })
@@ -102,6 +133,18 @@ export class CreateTenantDto {
   @IsOptional()
   @IsBoolean()
   onlinePayments?: boolean;
+
+  @ApiPropertyOptional({ example: '#1976d2', description: 'Main colour of the site and dashboard. Ignored on an alias' })
+  @IsOptional()
+  @Transform(lowerTrim)
+  @Matches(/^#[0-9a-f]{6}$/, { message: 'primaryColor must look like #1976d2' })
+  primaryColor?: string;
+
+  @ApiPropertyOptional({ type: () => StoreInfoDto, description: 'Replaced as a whole. Ignored on an alias' })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => StoreInfoDto)
+  siteInfo?: StoreInfoDto;
 }
 
 export class UpdateTenantDto {
@@ -178,6 +221,18 @@ export class UpdateTenantDto {
   @IsOptional()
   @IsBoolean()
   onlinePayments?: boolean;
+
+  @ApiPropertyOptional({ example: '#1976d2', description: 'Main colour of the site and dashboard. Ignored on an alias' })
+  @IsOptional()
+  @Transform(lowerTrim)
+  @Matches(/^#[0-9a-f]{6}$/, { message: 'primaryColor must look like #1976d2' })
+  primaryColor?: string;
+
+  @ApiPropertyOptional({ type: () => StoreInfoDto, description: 'Replaced as a whole. Ignored on an alias' })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => StoreInfoDto)
+  siteInfo?: StoreInfoDto;
 }
 
 export class SeedUserDto {

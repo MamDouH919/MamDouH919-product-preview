@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { backendUrlForHost } from "@/lib/getBackendUrl";
-import { resolveTenantSeo } from "@/lib/tenantSeo";
+import { withBackend } from "@/lib/getBackendUrl";
+import { resolveStoreDomain } from "@/lib/storeDomain";
+import { imageVersion, mergeTenantSeo, tenantSeoFile, type PlatformSeo, type TenantSeo } from "@/lib/tenantSeo";
 import { FALLBACK_LOCALES, ogLocale, parseStoreLocales, type StoreLocales } from "@/lib/locales";
 
 /**
@@ -23,7 +24,7 @@ export async function requestOrigin(): Promise<string> {
 /** This tenant's backend, resolved from the request host. */
 export async function requestBackendUrl(): Promise<string> {
   const h = await headers();
-  return backendUrlForHost(h.get("x-forwarded-host") ?? h.get("host"));
+  return (await resolveStoreDomain(h.get("x-forwarded-host") ?? h.get("host"))).backendUrl;
 }
 
 /**
@@ -49,6 +50,25 @@ export async function fetchBackendResult<T>(path: string, revalidate = 300): Pro
 export async function fetchBackend<T>(path: string, revalidate = 300): Promise<T | null> {
   const result = await fetchBackendResult<T>(path, revalidate);
   return result.ok ? result.data : null;
+}
+
+/**
+ * This request's store: its name, search texts, icons and analytics IDs, as
+ * set on the platform dashboard (a change shows within a couple of minutes),
+ * with the store's file in lib/tenants filling whatever isn't set there.
+ */
+export async function getTenantSeo(): Promise<TenantSeo> {
+  const [origin, backendUrl, platform] = await Promise.all([
+    requestOrigin(),
+    requestBackendUrl(),
+    fetchBackend<PlatformSeo>("/settings/seo", 60),
+  ]);
+  const { hostname } = new URL(origin);
+  return mergeTenantSeo(platform, tenantSeoFile(hostname), {
+    hostname,
+    origin,
+    imageUrl: (path) => withBackend(backendUrl, path),
+  });
 }
 
 /**
@@ -107,14 +127,13 @@ type PageSeo = {
  * the canonical, so every filtered view points search engines at one page.
  */
 export async function pageMetadata({ locale, path, title: baseTitle, titleExtras = [], description, image, index = true }: PageSeo): Promise<Metadata> {
-  const [h, origin, locales] = await Promise.all([headers(), requestOrigin(), getStoreLocales()]);
-  const tenant = resolveTenantSeo(h.get("x-forwarded-host") ?? h.get("host"));
+  const [tenant, origin, locales] = await Promise.all([getTenantSeo(), requestOrigin(), getStoreLocales()]);
   const seo = (locale === "ar" ? tenant.ar : locale === "es" ? tenant.es ?? tenant.en : tenant.en);
   const title = baseTitle && fitTitle(baseTitle, titleExtras, seo.titleTemplate);
   const url = `${origin}/${locale}${path}`;
   const shareTitle = title ? seo.titleTemplate.replace("%s", title) : seo.title;
   const shareDescription = description || seo.description;
-  const images = [image ?? (await storeShareImage(origin, tenant.siteName))];
+  const images = [image ?? (await storeShareImage(origin, tenant))];
 
   return {
     ...(title ? { title } : {}),
@@ -142,13 +161,17 @@ export async function pageMetadata({ locale, path, title: baseTitle, titleExtras
 
 /**
  * The store's 1200×630 share image (app/api/og/store), for pages without one
- * of their own. `v` follows the logo's file name, so a new logo isn't kept
+ * of their own. `v` follows the source image's file name, so a new one isn't kept
  * away by WhatsApp's and Facebook's caches.
  */
-export async function storeShareImage(origin: string, alt: string) {
-  const settings = await fetchBackend<{ logo?: string }>("/settings", 60);
-  const v = settings?.logo?.split("/").pop();
-  return { url: `${origin}/api/og/store${v ? `?v=${encodeURIComponent(v)}` : ""}`, width: 1200, height: 630, alt };
+export async function storeShareImage(origin: string, tenant: TenantSeo) {
+  const source = tenant.shareImageUrl || tenant.logoUrl;
+  return {
+    url: `${origin}/api/og/store${source ? `?v=${imageVersion(source)}` : ""}`,
+    width: 1200,
+    height: 630,
+    alt: tenant.siteName,
+  };
 }
 
 /** Longest title search results show in full, site name included. */

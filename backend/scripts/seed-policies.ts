@@ -35,9 +35,8 @@ async function main() {
 
   const settings: any = (await settingModel.findOne().lean().exec()) ?? {};
   const pages = buildPolicyPages({
-    storeName: settings.siteTitle,
     country: settings.country,
-    currency: settings.currency,
+    currency: tenants.getStoreInfo(host).currency,
     flatDeliveryPrice: settings.flatDeliveryPrice,
     returnWindowDays: settings.returnWindowDays,
     deliveryFeeRefund: settings.finance?.deliveryFeeRefund,

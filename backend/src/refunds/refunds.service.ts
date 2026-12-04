@@ -7,10 +7,12 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { ClientSession, Connection, Model, QueryFilter, Types } from 'mongoose';
-import { TENANT_CONNECTION } from '../common/tenant/tenant.module';
+import type { StoreInfo } from '../common/tenant/store-info';
+import { STORE_INFO, TENANT_CONNECTION } from '../common/tenant/tenant.module';
 import { withTransaction } from '../common/tenant/with-transaction';
 import { allocate, formatMinor, MoneyError, mulDiv, parseMoney } from '../common/money/money';
 import { Order } from '../orders/schemas/order.schema';
@@ -118,6 +120,7 @@ export class RefundsService {
     private readonly inventory: InventoryService,
     private readonly notifications: ReturnNotificationsService,
     private readonly onlinePayments: OnlinePaymentsService,
+    @Optional() @Inject(STORE_INFO) private readonly storeInfo: StoreInfo = {},
   ) {}
 
   // ── Asking ──────────────────────────────────────────────────────────────────
@@ -856,7 +859,7 @@ export class RefundsService {
       this.returnModel.findById(refund.returnRequest).exec(),
       this.orderModel.findById(refund.order).select('orderNumber locale guestToken currency').lean().exec(),
       this.customerModel.findById(refund.customer).select('email').lean().exec(),
-      this.settingModel.findOne().select('siteTitle currency').lean().exec(),
+      this.settingModel.findOne().select('siteTitle').lean().exec(),
     ])
       .then(([ret, order, customer, settings]) => {
         if (!ret || !order) return;
@@ -865,7 +868,7 @@ export class RefundsService {
           order: order as never,
           customerEmail: customer?.email,
           storeName: settings?.siteTitle,
-          currency: order.currency ?? settings?.currency,
+          currency: order.currency ?? this.storeInfo.currency,
         });
       })
       .catch((error: Error) => this.logger.warn(`Refund #${refund.refundNumber}: no email — ${error.message}`));

@@ -55,7 +55,7 @@ export async function compressImage(
       await discard(file.path);
       throw new BadRequestException(`"${file.originalname}" is not a valid image`);
     }
-    return store(file.path);
+    return storeFile(file.path);
   }
 
   const format = FORMAT_MAP[ext] ?? 'jpeg';
@@ -81,7 +81,7 @@ export async function compressImage(
   await fs.unlink(file.path).catch(() => null);
   await fs.rename(tmpPath, outputPath);
 
-  return store(outputPath);
+  return storeFile(outputPath);
 }
 
 /** True for an uploaded video (kept as it is: no re-encoding). */
@@ -91,11 +91,11 @@ export function isVideoFile(file: Express.Multer.File): boolean {
 
 /** Image → compressed; video → stored untouched. Returns the path to save in the database. */
 export async function processMedia(file: Express.Multer.File, options: CompressOptions = {}): Promise<string> {
-  return isVideoFile(file) ? store(file.path) : compressImage(file, options);
+  return isVideoFile(file) ? storeFile(file.path) : compressImage(file, options);
 }
 
 /** Moves a finished file to R2 when it's configured; otherwise leaves it on disk. */
-async function store(filePath: string): Promise<string> {
+export async function storeFile(filePath: string): Promise<string> {
   if (!r2Enabled()) return filePath;
   try {
     return await uploadToR2(filePath, keyForLocalPath(filePath));

@@ -45,27 +45,37 @@ describe('SettingsService: currency and time zone', () => {
   });
 
   it("lets only the store's Super Admin change them", async () => {
-    await expect(settings.update({ timezone: 'Africa/Cairo' }, {}, staffId)).rejects.toBeInstanceOf(ForbiddenException);
-    await expect(settings.update({ currencyCode: 'EGP' }, {}, staffId)).rejects.toBeInstanceOf(ForbiddenException);
-    await expect(settings.update({ timezone: 'Asia/Dubai' }, {}, superId)).resolves.toMatchObject({
+    await expect(settings.update({ timezone: 'Africa/Cairo' }, staffId)).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(settings.update({ currencyCode: 'EGP' }, staffId)).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(settings.update({ timezone: 'Asia/Dubai' }, superId)).resolves.toMatchObject({
       timezone: 'Asia/Dubai',
     });
   });
 
   it('refuses an unknown zone or currency', async () => {
-    await expect(settings.update({ timezone: 'Mars/Olympus' }, {}, superId)).rejects.toBeInstanceOf(BadRequestException);
-    await expect(settings.update({ currencyCode: 'XXX' }, {}, superId)).rejects.toBeInstanceOf(BadRequestException);
+    await expect(settings.update({ timezone: 'Mars/Olympus' }, superId)).rejects.toBeInstanceOf(BadRequestException);
+    await expect(settings.update({ currencyCode: 'XXX' }, superId)).rejects.toBeInstanceOf(BadRequestException);
   });
 
   it('still lets any admin edit the other settings', async () => {
-    await expect(settings.update({ phone: '0100' }, {}, staffId)).resolves.toMatchObject({ phone: '0100' });
+    await expect(settings.update({ phone: '0100' }, staffId)).resolves.toMatchObject({ phone: '0100' });
+    const named = await settings.update({ siteTitle: { en: 'Shop' }, siteDescription: { en: 'Things' } }, staffId);
+    expect(named.toJSON()).toMatchObject({ siteTitle: { en: 'Shop' }, siteDescription: { en: 'Things' } });
+  });
+
+  it('ignores a currency label, logo, favicon or colour: the platform sets those', async () => {
+    const saved = await settings.update({ phone: '1', currency: { en: 'X' }, logo: '/x.png', favicon: '/x.png', primaryColor: '#ff0000' } as never, superId);
+    expect(saved.toJSON()).not.toHaveProperty('logo');
+    expect(saved.toJSON()).not.toHaveProperty('currency');
+    expect(saved.toJSON()).not.toHaveProperty('favicon');
+    expect(saved.toJSON()).not.toHaveProperty('primaryColor');
   });
 
   it('freezes the currency once the store has orders', async () => {
     await db.model('Order').collection.insertOne({ orderNumber: 1001 });
     // Re-sending the current code is harmless; changing it is not.
-    await expect(settings.update({ currencyCode: 'EGP' }, {}, superId)).resolves.toBeDefined();
+    await expect(settings.update({ currencyCode: 'EGP' }, superId)).resolves.toBeDefined();
     await db.model('Setting').updateOne({}, { currencyCode: 'USD' }, { upsert: true, strict: false });
-    await expect(settings.update({ currencyCode: 'EGP' }, {}, superId)).rejects.toThrow(/cannot change/);
+    await expect(settings.update({ currencyCode: 'EGP' }, superId)).rejects.toThrow(/cannot change/);
   });
 });

@@ -50,9 +50,9 @@ They appear in the footer, under *Add to cart* and at checkout.
 
 1. Go to <https://search.google.com/search-console> → **Add property**.
    - **Domain** property (recommended) if you control DNS: add the TXT record it gives you.
-   - Otherwise **URL prefix** `https://ranosh.novaslash.com/` → *HTML tag*. Copy the `content`
-     value into `contentSiteVerify` in `frontend/lib/tenants/<store>.ts`, deploy, then press
-     *Verify*.
+   - Otherwise **URL prefix** `https://ranosh.novaslash.com/` → *HTML tag*. Paste the tag
+     on the platform dashboard (store's ⋮ menu → **SEO and images** → *Search Console
+     verification*), wait two minutes, then press *Verify*.
 2. **Sitemaps** → submit `https://ranosh.novaslash.com/sitemap.xml`.
 3. **URL Inspection** → enter the home page and one product page → *Request indexing*.
 4. A few days later, check **Pages** (what is indexed and why not) and

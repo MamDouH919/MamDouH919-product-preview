@@ -24,6 +24,8 @@
     "finance:backfill": "ts-node -r tsconfig-paths/register scripts/finance-backfill.ts",
     "normalize-ids": "ts-node -r tsconfig-paths/register scripts/normalize-ids.ts",
     "normalize-slugs": "ts-node -r tsconfig-paths/register scripts/normalize-slugs.ts",
+    "import:tenant-seo": "ts-node -r tsconfig-paths/register scripts/import-tenant-seo.ts",
+    "migrate:branding": "ts-node -r tsconfig-paths/register scripts/migrate-branding.ts",
     "migrate:r2": "ts-node -r tsconfig-paths/register scripts/migrate-uploads-to-r2.ts",
     "seed:products": "ts-node -r tsconfig-paths/register scripts/seed-products.ts",
     "seed:sections": "ts-node -r tsconfig-paths/register scripts/seed-sections.ts",

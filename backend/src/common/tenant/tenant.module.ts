@@ -3,6 +3,7 @@ import { REQUEST } from '@nestjs/core';
 import { Request } from 'express';
 import { Connection } from 'mongoose';
 import { TenantConnectionService } from '../helpers/dynamic-connection';
+import type { StoreInfo } from './store-info';
 import { StoreModule } from './store-plan';
 import { PriceChangeRecorder } from './price-change-recorder';
 
@@ -20,6 +21,9 @@ export const STORE_HOST = 'STORE_HOST';
 
 /** How many warehouses the requesting store's platform allowance lets it keep. */
 export const MAX_WAREHOUSES = 'MAX_WAREHOUSES';
+
+/** The requesting store's currency label, as set on the platform dashboard. */
+export const STORE_INFO = 'STORE_INFO';
 
 @Global()
 @Module({
@@ -50,6 +54,13 @@ export const MAX_WAREHOUSES = 'MAX_WAREHOUSES';
       inject: [REQUEST, TenantConnectionService],
     },
     {
+      provide: STORE_INFO,
+      scope: Scope.REQUEST,
+      useFactory: (req: Request, tenantConnection: TenantConnectionService): StoreInfo =>
+        tenantConnection.getStoreInfo(req['tenant'] ?? req.hostname),
+      inject: [REQUEST, TenantConnectionService],
+    },
+    {
       provide: MAX_WAREHOUSES,
       scope: Scope.REQUEST,
       useFactory: (req: Request, tenantConnection: TenantConnectionService): number =>
@@ -57,6 +68,6 @@ export const MAX_WAREHOUSES = 'MAX_WAREHOUSES';
       inject: [REQUEST, TenantConnectionService],
     },
   ],
-  exports: [TENANT_CONNECTION, STORE_MODULES, MAX_WAREHOUSES, STORE_HOST, PriceChangeRecorder, TenantConnectionService],
+  exports: [TENANT_CONNECTION, STORE_MODULES, MAX_WAREHOUSES, STORE_HOST, STORE_INFO, PriceChangeRecorder, TenantConnectionService],
 })
 export class TenantModule {}

@@ -66,7 +66,7 @@ const en: HelpGuideSource = {
             type: "steps",
             unless: "orders",
             items: [
-              "**Settings → General**: store details, logo and colours, and your phone and **WhatsApp** numbers. Decide here whether to **Show prices**.",
+              "**Settings → General**: store name and description, and your phone and **WhatsApp** numbers. Decide here whether to **Show prices**.",
               "**Settings → Email**: so messages from the website's contact form reach you.",
               "**Products & categories**: create the categories first, then add products by hand or import them all at once from a CSV file (see the Import tab).",
               "**Website content**: banners, home-page sections, and pages such as About us.",
@@ -77,7 +77,7 @@ const en: HelpGuideSource = {
             requires: ["orders"],
             unless: "finance",
             items: [
-              "**Settings → General**: store details, currency and the **Return window (days)**.",
+              "**Settings → General**: the **Return window (days)**.",
               "**Settings → Email**: so customers receive order emails and password-reset links.",
               "**Delivery → Price list**: a price for each governorate or area (0 = free delivery).",
               "**Products**: add products by hand, or import them all at once from a CSV file (see the Import tab).",
@@ -88,7 +88,7 @@ const en: HelpGuideSource = {
             type: "steps",
             requires: ["orders", "inventory", "finance"],
             items: [
-              "**Settings → General**: store details, currency and the **Return window (days)**.",
+              "**Settings → General**: the **Return window (days)**.",
               "**Settings → Email**: so customers receive order emails and password-reset links.",
               "**Delivery → Price list**: a price for each governorate or area (0 = free delivery).",
               "**Delivery → Couriers**: add your own couriers or delivery companies.",

@@ -17,6 +17,7 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import Image from "next/image";
 import { LogoWrapper } from "@/utils/global.style";
+import { fillStoreText } from "@/lib/storeText";
 import CustomLink from "@/components/CustomLink";
 import { useAppSelector } from "@/Store/store";
 import { useStoreModules } from "@/Hooks/useStoreModules";
@@ -204,7 +205,8 @@ const Navbar = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileCatsOpen, setMobileCatsOpen] = useState(false);
 
-  const { logo } = useAppSelector((state) => state.settings);
+  const store = useAppSelector((state) => state.settings);
+  const { logo } = store;
   const { has } = useStoreModules();
   const { multilingual } = useStoreLocales();
   const { data: categoriesData } = useCategoriesQuery();
@@ -225,7 +227,7 @@ const Navbar = () => {
     { href: "/", label: t("home") },
     { href: "/products", label: t("products") },
     { href: "/categories", label: t("categories"), dropdown: true },
-    ...headerPages.map((p) => ({ href: `/${p.slug}`, label: localized(p.title, lang) })),
+    ...headerPages.map((p) => ({ href: `/${p.slug}`, label: fillStoreText(localized(p.title, lang), store, lang) })),
     { href: "/contact", label: t("contactUs") },
   ];
 

@@ -9,10 +9,6 @@ import { isValidTimeZone } from '../common/helpers/time-zone';
 import { PriceListService } from '../price-list/price-list.service';
 import { SUPPORTED_COUNTRIES } from '../price-list/data';
 import { UpdateSettingDto } from './dto/update-setting.dto';
-import { compressImage, toPublicPath, deleteFile } from '../common/helpers/compress-image';
-import { tenantImageStorage } from '../common/helpers/upload-storage';
-
-export const settingImageStorage = tenantImageStorage('settings');
 
 @Injectable()
 export class SettingsService {
@@ -31,11 +27,7 @@ export class SettingsService {
     return setting;
   }
 
-  async update(
-    dto: UpdateSettingDto,
-    files: { logo?: Express.Multer.File[]; favicon?: Express.Multer.File[] },
-    userId: string,
-  ): Promise<Setting> {
+  async update(dto: UpdateSettingDto, userId: string): Promise<Setting> {
     // The books' start and lock dates are moved only by finance code, never
     // through this general form, which saves whatever fields it is sent. A
     // dotted key ("finance.goLiveAt") or an operator ("$set") would reach them
@@ -108,37 +100,10 @@ export class SettingsService {
       }
     }
 
-    // Images before any write: a file that isn't a real image is refused here,
-    // before the country's price list or the old logo has been touched.
-    const newFiles: string[] = [];
-    try {
-      if (files.logo?.[0]) {
-        dto.logo = toPublicPath(await compressImage(files.logo[0], { maxWidth: 400, quality: 90 }));
-        newFiles.push(dto.logo);
-      }
-      if (files.favicon?.[0]) {
-        dto.favicon = toPublicPath(await compressImage(files.favicon[0], { maxWidth: 256, quality: 90 }));
-        newFiles.push(dto.favicon);
-      }
-    } catch (error) {
-      await Promise.all([...newFiles.map(deleteFile), ...[...(files.logo ?? []), ...(files.favicon ?? [])].map((f) => deleteFile(toPublicPath(f.path)))]);
-      throw error;
-    }
-
-    let setting: Setting | null;
-    try {
-      if (seedCountry) await this.priceListService.seedCountry(seedCountry);
-      setting = await this.settingModel
-        .findOneAndUpdate({}, dto, { returnDocument: 'after', upsert: true })
-        .exec();
-    } catch (error) {
-      await Promise.all(newFiles.map(deleteFile));
-      throw error;
-    }
-
-    // The old images go only once the settings no longer point at them.
-    if (current?.logo && newFiles.includes(dto.logo!) && current.logo !== dto.logo) await deleteFile(current.logo);
-    if (current?.favicon && newFiles.includes(dto.favicon!) && current.favicon !== dto.favicon) await deleteFile(current.favicon);
+    if (seedCountry) await this.priceListService.seedCountry(seedCountry);
+    const setting = await this.settingModel
+      .findOneAndUpdate({}, dto, { returnDocument: 'after', upsert: true })
+      .exec();
 
     return setting!;
   }

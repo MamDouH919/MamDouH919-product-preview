@@ -104,17 +104,13 @@ export const FinanceSettingsSchema = SchemaFactory.createForClass(FinanceSetting
 
 @Schema({ timestamps: true })
 export class Setting extends Document {
+  /** The store's name in the footer, emails and printed invoices. */
   @Prop({ type: LocalizedFieldSchema, required: false })
   siteTitle?: LocalizedField;
 
+  /** Shown in the website's footer. */
   @Prop({ type: LocalizedFieldSchema, required: false })
   siteDescription?: LocalizedField;
-
-  @Prop({ required: false })
-  logo?: string;
-
-  @Prop({ required: false })
-  favicon?: string;
 
   @Prop({ required: false })
   phone?: string;
@@ -136,13 +132,6 @@ export class Setting extends Document {
     default: [],
   })
   socialMedia!: SocialMediaItem[];
-
-  @Prop({ default: '#1976d2' })
-  primaryColor?: string;
-
-  /** How the currency is written to shoppers ("جنية" / "EGP"). Display only. */
-  @Prop({ type: LocalizedFieldSchema, required: false })
-  currency?: LocalizedField;
 
   /**
    * ISO 4217 code the store's money is kept in. Its minor unit comes from

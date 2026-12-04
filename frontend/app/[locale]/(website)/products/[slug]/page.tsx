@@ -1,10 +1,8 @@
 import type { Metadata } from "next"
 import { notFound, permanentRedirect } from "next/navigation"
-import { headers } from "next/headers"
-import { resolveTenantSeo } from "@/lib/tenantSeo"
 import ProductDetailClient from "./_ProductDetailClient"
 import type { Product } from "@/backend-api/products/types"
-import { fetchBackend, fetchBackendResult, isoCurrency, metaDescription, pageMetadata, requestBackendUrl, requestOrigin } from "@/lib/seo"
+import { fetchBackend, fetchBackendResult, getTenantSeo, isoCurrency, metaDescription, pageMetadata, requestBackendUrl, requestOrigin } from "@/lib/seo"
 import { withBackend } from "@/lib/getBackendUrl"
 import { Prefetched } from "@/lib/prefetch"
 import { breadcrumbLd, JsonLd, returnPolicyLd, returnPolicyUrl, shippingLd, type StoreSettings } from "@/lib/jsonLd"
@@ -80,12 +78,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 /** schema.org Product + BreadcrumbList, so search results can show price, stock and stars. */
 async function ProductJsonLd({ slug, locale }: { slug: string; locale: string }) {
-  const [product, settings, origin, backendUrl, h, navPages] = await Promise.all([
+  const [product, settings, origin, backendUrl, tenant, navPages] = await Promise.all([
     getProduct(slug),
     fetchBackend<OfferSettings & StoreSettings>("/settings", 60),
     requestOrigin(),
     requestBackendUrl(),
-    headers(),
+    getTenantSeo(),
     fetchBackend<{ slug: string }[]>("/pages/navigation", 60),
   ])
   if (!product || !product.isActive) return null
@@ -150,7 +148,7 @@ async function ProductJsonLd({ slug, locale }: { slug: string; locale: string })
     // The store sells its own goods under its name; the feed says the same.
     brand: {
       "@type": "Brand",
-      name: product.brand?.trim() || resolveTenantSeo(h.get("x-forwarded-host") ?? h.get("host")).siteName,
+      name: product.brand?.trim() || tenant.siteName,
     },
     category: loc(product.category?.name, locale) || undefined,
     url,

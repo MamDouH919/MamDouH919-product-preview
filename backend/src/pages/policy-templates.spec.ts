@@ -49,6 +49,11 @@ describe('policy page templates', () => {
     expect(html(catalog, RETURN_POLICY_SLUG, 'en')).not.toContain('Request a return');
   });
 
+  it('leaves the store name to be filled in as the page is shown', () => {
+    for (const slug of [SHIPPING_POLICY_SLUG, RETURN_POLICY_SLUG])
+      for (const lang of ['ar', 'en', 'es'] as const) expect(html(buildPolicyPages(base), slug, lang as 'ar')).toContain('{{storeName}}');
+  });
+
   it('escapes contact details written into the HTML', () => {
     const page = html(buildPolicyPages({ ...base, email: 'a<b>@x.com', whatsapp: '0100' }), SHIPPING_POLICY_SLUG, 'en');
     expect(page).toContain('a&lt;b&gt;@x.com');

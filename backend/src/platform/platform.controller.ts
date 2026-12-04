@@ -1,10 +1,14 @@
-import { Body, Controller, Delete, Get, HttpCode, NotFoundException, Param, Patch, Post, Query, Req, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, NotFoundException, Param, Patch, Post, Put, Query, Req, Res, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { memoryStorage } from 'multer';
 import type { Response } from 'express';
 import { Throttle } from '@nestjs/throttler';
 import { AuthThrottlerGuard } from '../guards/auth-throttler.guard';
 import { PlatformAuthGuard } from '../guards/platform-auth.guard';
 import { PlatformAuthService } from './platform-auth.service';
 import { PlatformTenantsService } from './platform-tenants.service';
+import { PlatformSeoService } from './platform-seo.service';
+import { SaveSeoDto } from './dto/seo.dto';
 import { PlatformLoginDto } from './dto/platform-login.dto';
 import { CreateTenantDto, SeedTenantDto, UpdateTenantDto } from './dto/tenant.dto';
 import { RestoreBackupDto } from './dto/backup.dto';
@@ -70,6 +74,52 @@ export class PlatformTenantsController {
   @HttpCode(200)
   seed(@Param('host') host: string, @Body() dto: SeedTenantDto) {
     return this.tenantsService.seed(host, dto);
+  }
+}
+
+/**
+ * Public: which API a storefront domain calls, for the storefront server. The
+ * answer is in every page that store serves; one domain at a time, so it
+ * doesn't list the stores.
+ */
+@Controller('platform/storefronts')
+export class PlatformStorefrontsController {
+  constructor(private readonly tenants: TenantConnectionService) {}
+
+  @Get(':hostname')
+  resolve(@Param('hostname') hostname: string) {
+    const store = this.tenants.findStorefront(hostname.toLowerCase());
+    if (!store) throw new NotFoundException('Unknown storefront');
+    return { apiUrl: `https://${store.host}`, canonicalHost: store.canonicalHost };
+  }
+}
+
+/** A store's titles, descriptions, icons and analytics IDs, served to its storefront without a rebuild. */
+@Controller('platform/tenants/:host/seo')
+@UseGuards(PlatformAuthGuard)
+export class PlatformSeoController {
+  constructor(private readonly seo: PlatformSeoService) {}
+
+  @Get()
+  get(@Param('host') host: string) {
+    return this.seo.get(host);
+  }
+
+  @Put()
+  save(@Param('host') host: string, @Body() dto: SaveSeoDto) {
+    return this.seo.saveTexts(host, dto);
+  }
+
+  /** `kind` is icon, logo or shareImage. */
+  @Put('images/:kind')
+  @UseInterceptors(FileInterceptor('file', { storage: memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } }))
+  saveImage(@Param('host') host: string, @Param('kind') kind: string, @UploadedFile() file?: Express.Multer.File) {
+    return this.seo.saveImage(host, kind, file?.buffer);
+  }
+
+  @Delete('images/:kind')
+  removeImage(@Param('host') host: string, @Param('kind') kind: string) {
+    return this.seo.removeImage(host, kind);
   }
 }
 

@@ -5,6 +5,8 @@ import { RotateCcw, Truck } from "lucide-react"
 import CustomLink from "@/components/CustomLink"
 import { usePagesNavigationQuery } from "@/backend-api/pages/hooks"
 import { getLocalizedString } from "@/utils/helperFunctions"
+import { fillStoreText } from "@/lib/storeText"
+import { useAppSelector } from "@/Store/store"
 
 /** Slugs the backend's policy templates (`npm run seed:policies`) create. */
 const POLICIES = [
@@ -19,11 +21,12 @@ const POLICIES = [
  */
 export default function PolicyLinks({ className = "" }: { className?: string }) {
   const { i18n } = useTranslation()
+  const store = useAppSelector((state) => state.settings)
   const { data: pages } = usePagesNavigationQuery()
 
   const links = POLICIES.flatMap(({ slug, Icon }) => {
     const page = pages?.find((p) => p.slug === slug)
-    return page ? [{ slug, Icon, label: getLocalizedString(page.title, i18n.language) }] : []
+    return page ? [{ slug, Icon, label: fillStoreText(getLocalizedString(page.title, i18n.language), store, i18n.language) }] : []
   })
   if (!links.length) return null
 

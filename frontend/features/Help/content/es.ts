@@ -75,7 +75,7 @@ const es: HelpGuideSource = {
             "type": "steps",
             "unless": "orders",
             "items": [
-              "**Ajustes → General**: datos de la tienda, logotipo y colores, y tus números de teléfono y **WhatsApp**. Decide aquí si quieres **Mostrar precios**.",
+              "**Ajustes → General**: nombre y descripción de la tienda, y tus números de teléfono y **WhatsApp**. Decide aquí si quieres **Mostrar precios**.",
               "**Ajustes → Correo electrónico**: para que los mensajes del formulario de contacto del sitio web te lleguen.",
               "**Productos y categorías**: crea primero las categorías y luego añade los productos a mano o impórtalos todos a la vez desde un archivo CSV (consulta la pestaña Importar).",
               "**Contenido del sitio web**: banners, secciones de la página de inicio y páginas como Sobre nosotros."
@@ -88,7 +88,7 @@ const es: HelpGuideSource = {
             ],
             "unless": "finance",
             "items": [
-              "**Ajustes → General**: datos de la tienda, moneda y el **Plazo de devolución (días)**.",
+              "**Ajustes → General**: el **Plazo de devolución (días)**.",
               "**Ajustes → Correo electrónico**: para que los clientes reciban los correos de pedidos y los enlaces de restablecimiento de contraseña.",
               "**Envíos → Lista de precios**: un precio para cada provincia o zona (0 = envío gratuito).",
               "**Productos**: añade los productos a mano o impórtalos todos a la vez desde un archivo CSV (consulta la pestaña Importar).",
@@ -103,7 +103,7 @@ const es: HelpGuideSource = {
               "finance"
             ],
             "items": [
-              "**Ajustes → General**: datos de la tienda, moneda y el **Plazo de devolución (días)**.",
+              "**Ajustes → General**: el **Plazo de devolución (días)**.",
               "**Ajustes → Correo electrónico**: para que los clientes reciban los correos de pedidos y los enlaces de restablecimiento de contraseña.",
               "**Envíos → Lista de precios**: un precio para cada provincia o zona (0 = envío gratuito).",
               "**Envíos → Mensajeros**: añade tus propios mensajeros o empresas de reparto.",

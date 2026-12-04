@@ -2,6 +2,8 @@ import mongoose, { Connection, Model, Schema } from 'mongoose';
 import { decryptSecret, encryptSecret } from '../helpers/secret-box';
 import type { TenantConfig } from '../helpers/dynamic-connection';
 import { DEFAULT_PLAN, StorePlan } from './store-plan';
+import type { StoreInfo } from './store-info';
+import type { StoreSeo } from './store-seo';
 import { ErrorLogStore } from './error-log-store';
 import { PriceChangeStore } from './price-change-store';
 
@@ -34,6 +36,10 @@ interface StoredTenant {
   team?: boolean;
   /** The online-payments add-on; missing reads as off. */
   onlinePayments?: boolean;
+  /** Missing reads as DEFAULT_PRIMARY_COLOR. */
+  primaryColor?: string;
+  siteInfo?: StoreInfo;
+  seo?: StoreSeo;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -53,6 +59,9 @@ const StoredTenantSchema = new Schema<StoredTenant>(
     maxWarehouses: { type: Number, min: 1 },
     team: { type: Boolean },
     onlinePayments: { type: Boolean },
+    primaryColor: { type: String },
+    siteInfo: { type: Schema.Types.Mixed },
+    seo: { type: Schema.Types.Mixed },
   },
   { timestamps: true, collection: 'tenants' },
 );
@@ -97,6 +106,9 @@ export class TenantRegistry {
       ...(doc.maxWarehouses ? { maxWarehouses: doc.maxWarehouses } : {}),
       ...(doc.team ? { team: true } : {}),
       ...(doc.onlinePayments ? { onlinePayments: true } : {}),
+      ...(doc.primaryColor ? { primaryColor: doc.primaryColor } : {}),
+      ...(doc.siteInfo ? { siteInfo: doc.siteInfo } : {}),
+      ...(doc.seo ? { seo: doc.seo } : {}),
       createdAt: doc.createdAt,
       updatedAt: doc.updatedAt,
     }));
@@ -110,9 +122,10 @@ export class TenantRegistry {
     await this.model.create({ ...record, mongoUri: encryptSecret(record.mongoUri) });
   }
 
-  /** Writes the whole record; `aliasOf` left out clears it. */
+  /** Writes the whole record but its `seo` (see setSeo); `aliasOf` left out clears it. */
   async replace(record: Omit<TenantRecord, 'createdAt' | 'updatedAt'>): Promise<void> {
-    const { aliasOf, extraFrontendUrls, ...rest } = record;
+    // An edit made from an older copy must not undo an SEO change.
+    const { aliasOf, extraFrontendUrls, seo: _seo, ...rest } = record;
     const $set = {
       ...rest,
       mongoUri: encryptSecret(record.mongoUri),
@@ -124,6 +137,20 @@ export class TenantRegistry {
       ...(extraFrontendUrls?.length ? {} : { extraFrontendUrls: 1 }),
     };
     await this.model.updateOne({ host: record.host }, Object.keys($unset).length ? { $set, $unset } : { $set });
+  }
+
+  /** Sets the given SEO fields and leaves the others; `undefined` clears one. */
+  async setSeo(host: string, fields: Partial<StoreSeo>): Promise<void> {
+    const $set: Record<string, unknown> = {};
+    const $unset: Record<string, 1> = {};
+    for (const [key, value] of Object.entries(fields)) {
+      if (value === undefined) $unset[`seo.${key}`] = 1;
+      else $set[`seo.${key}`] = value;
+    }
+    await this.model.updateOne(
+      { host },
+      { ...(Object.keys($set).length ? { $set } : {}), ...(Object.keys($unset).length ? { $unset } : {}) },
+    );
   }
 
   async remove(host: string): Promise<void> {

@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import { cairo } from "@/lib/fonts";
 import "../globals.css";
 import Providers from "@/lib/Providers";
 import { notFound } from "next/navigation";
-import { resolveTenantSeo } from "@/lib/tenantSeo";
-import { fetchBackend, getStoreLocales, requestOrigin, storeShareImage } from "@/lib/seo";
+import { fetchBackend, getStoreLocales, getTenantSeo, requestBackendUrl, requestOrigin, storeShareImage } from "@/lib/seo";
 import { isRtl, isSupportedLocale, ogLocale } from "@/lib/locales";
 
 
@@ -14,12 +12,11 @@ export async function generateMetadata(
 ): Promise<Metadata> {
   const { locale } = await params;
 
-  const host = (await headers()).get("host");
-  const tenant = resolveTenantSeo(host);
+  const tenant = await getTenantSeo();
 
   const { title, titleTemplate, description } = locale === "ar" ? tenant.ar : locale === "es" ? tenant.es ?? tenant.en : tenant.en;
   const { siteName, icons } = tenant;
-  const image = await storeShareImage(await requestOrigin(), siteName);
+  const image = await storeShareImage(await requestOrigin(), tenant);
 
   return {
     metadataBase: new URL(tenant.siteUrl),
@@ -77,10 +74,10 @@ export default async function RootLayout({
   const rtl = isRtl(locale);
 
 
-  const host = (await headers()).get("host");
-  const tenant = resolveTenantSeo(host);
   // Fresh within a minute of a change in the dashboard; the client refreshes it too.
-  const [settings, storeLocales] = await Promise.all([
+  const [tenant, backendUrl, settings, storeLocales] = await Promise.all([
+    getTenantSeo(),
+    requestBackendUrl(),
     fetchBackend<Record<string, unknown>>("/settings", 60),
     getStoreLocales(),
   ]);
@@ -88,6 +85,8 @@ export default async function RootLayout({
   return (
     <html
       lang={locale}
+      // Where the browser finds this store's API (lib/getBackendUrl.ts).
+      data-backend-url={backendUrl || undefined}
       dir={rtl ? "rtl" : "ltr"}
       className={`${cairo.variable} h-full antialiased`}
     >

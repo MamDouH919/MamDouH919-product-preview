@@ -1,7 +1,5 @@
-import { headers } from "next/headers"
-import { fetchBackend, requestBackendUrl, requestOrigin } from "@/lib/seo"
+import { fetchBackend, getTenantSeo, requestBackendUrl, requestOrigin } from "@/lib/seo"
 import { withBackend } from "@/lib/getBackendUrl"
-import { resolveTenantSeo } from "@/lib/tenantSeo"
 import { ALL_MODULES, type StoreModule } from "@/lib/storeModules"
 import type { Section } from "@/backend-api/sections/types"
 import { profileUrl } from "@/lib/social"
@@ -44,7 +42,6 @@ export function breadcrumbLd(origin: string, locale: string, crumbs: { name: str
 }
 
 export type StoreSettings = {
-  logo?: string
   phone?: string
   whatsapp?: string
   email?: string
@@ -58,15 +55,14 @@ export type StoreSettings = {
 
 /** The store as the settings and tenant config describe it, for this request. */
 export async function storeContext() {
-  const [h, origin, backendUrl, settings, pages] = await Promise.all([
-    headers(),
+  const [tenant, origin, backendUrl, settings, pages] = await Promise.all([
+    getTenantSeo(),
     requestOrigin(),
     requestBackendUrl(),
     fetchBackend<StoreSettings>("/settings", 60),
     // Same request the layout prefetches for the footer, so Next makes it once.
     fetchBackend<{ slug: string }[]>("/pages/navigation", 60),
   ])
-  const tenant = resolveTenantSeo(h.get("x-forwarded-host") ?? h.get("host"))
   return { origin, backendUrl, settings, tenant, pages }
 }
 
@@ -108,9 +104,9 @@ export function shippingLd(settings: StoreSettings | null, currency: string | un
 
 /** The store itself and its site, for the home page. */
 export async function storeLd(locale: string) {
-  const { origin, backendUrl, settings, tenant, pages } = await storeContext()
+  const { origin, settings, tenant, pages } = await storeContext()
   const seo = locale === "ar" ? tenant.ar : locale === "es" ? tenant.es ?? tenant.en : tenant.en
-  const logo = settings?.logo ? withBackend(backendUrl, settings.logo) : `${origin}${tenant.ogImage}`
+  const logo = tenant.logoUrl ?? (tenant.ogImage && `${origin}${tenant.ogImage}`)
   // The store's own profiles (see profileUrl for what is left out), once each.
   const sameAs = [
     ...new Set(
@@ -149,7 +145,7 @@ export async function storeLd(locale: string) {
     "@id": `${origin}/#website`,
     name: tenant.siteName,
     // The Arabic name ("رانوش") when the site name is the Latin one, so either finds the store.
-    alternateName: arabicName && arabicName !== tenant.siteName ? arabicName : undefined,
+    alternateName: /[\u0600-\u06FF]/.test(arabicName) && arabicName !== tenant.siteName ? arabicName : undefined,
     url: `${origin}/${locale}`,
     inLanguage: locale,
     publisher: { "@id": orgId },

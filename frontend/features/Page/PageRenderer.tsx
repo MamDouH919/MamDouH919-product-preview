@@ -5,6 +5,8 @@ import { BlockSpacing, PageBlock, PageSettings, PageWidth } from "@/backend-api/
 import { LocalizedField } from "@/backend-api/globalTypes";
 import { BLOCK_RENDERERS } from "./blocks/renderers";
 import { loc } from "./blocks/registry";
+import { useAppSelector } from "@/Store/store";
+import { fillStoreText, fillStoreTexts } from "@/lib/storeText";
 
 export const WIDTH_CLASS: Record<PageWidth, string> = {
   sm: "max-w-3xl",
@@ -99,8 +101,11 @@ export default function PageRenderer({
 }: PageRendererProps) {
   const theme = useTheme();
   const pageWidth = settings?.maxWidth ?? "lg";
-  const heading = loc(title, lang);
-  const visible = blocks.filter((b) => b.visible !== false);
+  const store = useAppSelector((state) => state.settings);
+  const heading = fillStoreText(loc(title, lang), store, lang);
+  const visible = blocks
+    .filter((b) => b.visible !== false)
+    .map((b) => ({ ...b, data: fillStoreTexts(b.data, store, lang) }));
   // A page that opens with a hero already has its own headline.
   const showTitle = (settings?.showTitle ?? true) && !!heading && visible[0]?.type !== "hero";
 

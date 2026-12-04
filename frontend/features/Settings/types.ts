@@ -7,16 +7,12 @@ export type SocialItem = { key: string; value: string };
 export type SettingsFormValues = {
   siteTitle: LocalizedField;
   siteDescription: LocalizedField;
-  currency: LocalizedField;
-  logo: File | string | null;
-  favicon: File | string | null;
   phone: string;
   whatsapp: string;
   landLine: string;
   email: string;
   address: string;
   socialMedia: SocialItem[];
-  primaryColor?: string;
   country: string;
   returnWindowDays: string;
   showPrices: boolean;
