@@ -22,6 +22,12 @@ import { Permissions } from '../decorators/permissions.decorator';
 import { Resource } from '../roles/enums/resource.enum';
 import { Action } from '../roles/enums/action.enum';
 
+/** A multipart form sends one category as a string and several as an array; make it always a list. */
+function withCategoryList(body: Record<string, any>): Record<string, any> {
+  if (body.categories !== undefined && !Array.isArray(body.categories)) body.categories = [body.categories];
+  return body;
+}
+
 @Controller('sub-categories')
 export class SubCategoriesController {
   constructor(private readonly subCategoriesService: SubCategoriesService) {}
@@ -34,7 +40,7 @@ export class SubCategoriesController {
     @Body() body: any,
     @UploadedFile() file?: Express.Multer.File,
   ) {
-    const createSubCategoryDto = parseNestedBody(body) as CreateSubCategoryDto;
+    const createSubCategoryDto = withCategoryList(parseNestedBody(body)) as CreateSubCategoryDto;
     return this.subCategoriesService.create(createSubCategoryDto, file);
   }
 
@@ -70,7 +76,7 @@ export class SubCategoriesController {
     @Body() body: any,
     @UploadedFile() file?: Express.Multer.File,
   ) {
-    const updateSubCategoryDto = parseNestedBody(body) as UpdateSubCategoryDto;
+    const updateSubCategoryDto = withCategoryList(parseNestedBody(body)) as UpdateSubCategoryDto;
     return this.subCategoriesService.update(id, updateSubCategoryDto, file);
   }
 

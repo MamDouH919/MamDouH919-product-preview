@@ -8,11 +8,13 @@ import { toast } from "sonner";
 import {
   Box,
   Button,
+  Checkbox,
   CircularProgress,
   FormControlLabel,
   MenuItem,
   Select,
   InputLabel,
+  ListItemText,
   FormControl,
   Stack,
   Switch,
@@ -34,7 +36,7 @@ type SubCategoryFormValues = {
   name: LocalizedField;
   description: LocalizedField;
   slug: string;
-  category: string;
+  categories: string[];
   isActive: boolean;
   order: number;
 };
@@ -60,7 +62,7 @@ const SubCategoryForm = ({ defaultData }: SubCategoryFormProps) => {
         name: { ar: defaultData?.name?.ar ?? "", en: defaultData?.name?.en ?? "", es: defaultData?.name?.es ?? "" },
         description: { ar: defaultData?.description?.ar ?? "", en: defaultData?.description?.en ?? "", es: defaultData?.description?.es ?? "" },
         slug: defaultData?.slug ?? "",
-        category: defaultData?.category?._id ?? "",
+        categories: (defaultData?.categories ?? []).map((c) => c._id),
         isActive: defaultData?.isActive ?? true,
         order: defaultData?.order ?? 0,
       },
@@ -84,7 +86,7 @@ const SubCategoryForm = ({ defaultData }: SubCategoryFormProps) => {
       if (data.description.en) formData.append("description[en]", data.description.en);
       if (data.description.es) formData.append("description[es]", data.description.es);
       if (cleanSlug(data.slug)) formData.append("slug", cleanSlug(data.slug));
-      if (!isEditing) formData.append("category", data.category);
+      data.categories.forEach((id) => formData.append("categories", id));
       formData.append("isActive", String(data.isActive));
       formData.append("order", String(data.order));
 
@@ -115,25 +117,37 @@ const SubCategoryForm = ({ defaultData }: SubCategoryFormProps) => {
           imagePath={defaultData?.image ? getBackendUri(defaultData.image) : ""}
         />
 
-        {!isEditing && (
-          <FormControl fullWidth required>
-            <InputLabel>{t("category")}</InputLabel>
-            <Controller
-              name="category"
-              control={control}
-              rules={{ required: true }}
-              render={({ field }) => (
-                <Select {...field} label={t("category")} error={!!errors.category}>
-                  {categories.map((cat) => (
-                    <MenuItem key={cat._id} value={cat._id}>
-                      {cat.name[lang] ?? cat.name.en ?? cat.name.ar ?? cat.name.es}
-                    </MenuItem>
-                  ))}
-                </Select>
-              )}
-            />
-          </FormControl>
-        )}
+        <FormControl fullWidth required error={!!errors.categories}>
+          <InputLabel>{t("categories")}</InputLabel>
+          <Controller
+            name="categories"
+            control={control}
+            rules={{ validate: (v) => v.length > 0 }}
+            render={({ field }) => (
+              <Select
+                {...field}
+                multiple
+                label={t("categories")}
+                renderValue={(selected) =>
+                  selected
+                    .map((id) => {
+                      const cat = categories.find((c) => c._id === id);
+                      return cat ? (cat.name[lang] ?? cat.name.en ?? cat.name.ar ?? cat.name.es) : "";
+                    })
+                    .filter(Boolean)
+                    .join(", ")
+                }
+              >
+                {categories.map((cat) => (
+                  <MenuItem key={cat._id} value={cat._id}>
+                    <Checkbox checked={field.value.includes(cat._id)} />
+                    <ListItemText primary={cat.name[lang] ?? cat.name.en ?? cat.name.ar ?? cat.name.es} />
+                  </MenuItem>
+                ))}
+              </Select>
+            )}
+          />
+        </FormControl>
 
         <FormControlLabel
           control={

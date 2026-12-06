@@ -23,6 +23,7 @@
     "migrate:inventory": "ts-node -r tsconfig-paths/register scripts/migrate-inventory.ts",
     "finance:backfill": "ts-node -r tsconfig-paths/register scripts/finance-backfill.ts",
     "normalize-ids": "ts-node -r tsconfig-paths/register scripts/normalize-ids.ts",
+    "migrate-sub-category-categories": "ts-node -r tsconfig-paths/register scripts/migrate-sub-category-categories.ts",
     "normalize-slugs": "ts-node -r tsconfig-paths/register scripts/normalize-slugs.ts",
     "import:tenant-seo": "ts-node -r tsconfig-paths/register scripts/import-tenant-seo.ts",
     "migrate:branding": "ts-node -r tsconfig-paths/register scripts/migrate-branding.ts",

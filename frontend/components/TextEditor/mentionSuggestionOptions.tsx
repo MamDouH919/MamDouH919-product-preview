@@ -88,7 +88,7 @@ async function findMentions(query: string, lang: EditorLang): Promise<MentionSug
         label: name(s.name, lang),
         href: mentionHref("subCategory", {
           id: s._id,
-          categoryId: typeof s.category === "string" ? s.category : s.category?._id,
+          categoryId: s.categories?.[0]?._id,
         }),
       })),
   ];

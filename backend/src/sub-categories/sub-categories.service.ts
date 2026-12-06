@@ -35,15 +35,15 @@ export class SubCategoriesService {
   async findAll(): Promise<SubCategory[]> {
     return this.subCategoryModel
       .find()
-      .populate('category', 'name slug')
+      .populate('categories', 'name slug')
       .sort({ order: 1, createdAt: -1 })
       .exec();
   }
 
   async findByCategory(categoryId: string): Promise<SubCategory[]> {
     return this.subCategoryModel
-      .find({ category: categoryId })
-      .populate('category', 'name slug')
+      .find({ categories: categoryId })
+      .populate('categories', 'name slug')
       .sort({ order: 1, createdAt: -1 })
       .exec();
   }
@@ -51,7 +51,7 @@ export class SubCategoriesService {
   async findActive(): Promise<SubCategory[]> {
     return this.subCategoryModel
       .find({ isActive: true })
-      .populate('category', 'name slug')
+      .populate('categories', 'name slug')
       .sort({ order: 1, createdAt: -1 })
       .exec();
   }
@@ -59,7 +59,7 @@ export class SubCategoriesService {
   async findOne(id: string): Promise<SubCategory> {
     const subCategory = await this.subCategoryModel
       .findById(id)
-      .populate('category', 'name slug')
+      .populate('categories', 'name slug')
       .exec();
     if (!subCategory) {
       throw new NotFoundException(`SubCategory with id ${id} not found`);
@@ -70,7 +70,7 @@ export class SubCategoriesService {
   async findBySlug(slug: string): Promise<SubCategory> {
     const subCategory = await this.subCategoryModel
       .findOne({ slug })
-      .populate('category', 'name slug')
+      .populate('categories', 'name slug')
       .exec();
     if (!subCategory) {
       throw new NotFoundException(`SubCategory "${slug}" not found`);
@@ -93,7 +93,7 @@ export class SubCategoriesService {
 
     return this.subCategoryModel
       .findByIdAndUpdate(id, updateSubCategoryDto, { returnDocument: 'after' })
-      .populate('category', 'name slug')
+      .populate('categories', 'name slug')
       .exec() as Promise<SubCategory>;
   }
 

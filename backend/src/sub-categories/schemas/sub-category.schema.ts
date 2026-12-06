@@ -16,8 +16,9 @@ export class SubCategory extends Document {
   @Prop({ required: true, unique: true })
   slug!: string;
 
-  @Prop({ type: SchemaTypes.ObjectId, ref: 'Category', required: true })
-  category!: Types.ObjectId;
+  // A sub-category can sit under several categories.
+  @Prop({ type: [{ type: SchemaTypes.ObjectId, ref: 'Category' }], default: [], index: true })
+  categories!: Types.ObjectId[];
 
   @Prop({ default: true })
   isActive!: boolean;

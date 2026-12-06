@@ -1,7 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsSlug } from '../../common/helpers/slug';
 import { Type } from 'class-transformer';
-import { IsBoolean, IsMongoId, IsNotEmpty, IsNumber, IsOptional, IsString, ValidateNested } from 'class-validator';
+import { ArrayNotEmpty, IsArray, IsBoolean, IsMongoId, IsNotEmpty, IsNumber, IsOptional, IsString, ValidateNested } from 'class-validator';
 import { LocalizedFieldDto } from '../../common/dto/localized-field.dto';
 
 export class CreateSubCategoryDto {
@@ -29,10 +29,11 @@ export class CreateSubCategoryDto {
   @IsSlug()
   slug?: string;
 
-  @ApiProperty()
-  @IsNotEmpty()
-  @IsMongoId()
-  category!: string;
+  @ApiProperty({ type: [String] })
+  @IsArray()
+  @ArrayNotEmpty()
+  @IsMongoId({ each: true })
+  categories!: string[];
 
   @ApiProperty({ required: false })
   @IsOptional()

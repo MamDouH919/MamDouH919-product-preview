@@ -113,11 +113,10 @@ const SubCategoriesPage = () => {
         id: "category",
         header: t("category"),
         render: (row: SubCategory) =>
-          row.category?.name?.[lang] ??
-          row.category?.name?.en ??
-          row.category?.name?.ar ??
-          row.category?.name?.es ??
-          "",
+          (row.categories ?? [])
+            .map((c) => c.name?.[lang] ?? c.name?.en ?? c.name?.ar ?? c.name?.es ?? "")
+            .filter(Boolean)
+            .join(", "),
       },
       {
         id: "order",
@@ -185,7 +184,7 @@ const SubCategoriesPage = () => {
     return (items ?? []).filter(
       (r) =>
         (!status || (status === "active") === !!r.isActive) &&
-        (!categoryId || r.category?._id === categoryId) &&
+        (!categoryId || (r.categories ?? []).some((c) => c._id === categoryId)) &&
         (!term ||
           [r.name.en, r.name.ar, r.name.es, r.slug].some((v) =>
             v?.toLowerCase().includes(term),
@@ -196,15 +195,10 @@ const SubCategoriesPage = () => {
   const categoryOptions = useMemo(() => {
     const seen = new Map<string, string>();
     (items ?? []).forEach((r) => {
-      if (r.category?._id)
-        seen.set(
-          r.category._id,
-          r.category.name?.[lang] ??
-            r.category.name?.en ??
-            r.category.name?.ar ??
-            r.category.name?.es ??
-            "",
-        );
+      (r.categories ?? []).forEach((c) => {
+        if (c._id)
+          seen.set(c._id, c.name?.[lang] ?? c.name?.en ?? c.name?.ar ?? c.name?.es ?? "");
+      });
     });
     return [...seen].map(([value, label]) => ({ value, label }));
   }, [items, lang]);

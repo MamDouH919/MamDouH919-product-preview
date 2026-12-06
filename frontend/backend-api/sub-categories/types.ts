@@ -7,7 +7,7 @@ export type SubCategory = {
   description?: LocalizedField;
   image?: string;
   slug: string;
-  category: Category;
+  categories: Category[];
   isActive: boolean;
   order: number;
 };

@@ -208,7 +208,7 @@ export class ProductCsvService {
     const [products, categories, subCategories] = await Promise.all([
       this.productModel.find({ $or: [{ _id: { $in: ids } }, { slug: { $in: slugs } }] }).exec(),
       this.categoryModel.find().select('slug name').lean().exec(),
-      this.subCategoryModel.find().select('slug name category').lean().exec(),
+      this.subCategoryModel.find().select('slug name categories').lean().exec(),
     ]);
     const byId = new Map(products.map((p) => [String(p._id), p]));
     const bySlug = new Map(products.map((p) => [p.slug.toLowerCase(), p]));
@@ -226,7 +226,7 @@ export class ProductCsvService {
     byId: Map<string, Product>,
     bySlug: Map<string, Product>,
     findCategory: (v: string) => { _id: unknown } | undefined,
-    findSubCategory: (v: string) => { _id: unknown; category: unknown } | undefined,
+    findSubCategory: (v: string) => { _id: unknown; categories?: unknown[] } | undefined,
   ): Plan {
     const first = group[0].cells;
     const errors: string[] = [];
@@ -316,7 +316,7 @@ export class ProductCsvService {
     if (first.sub_category) {
       const sub = findSubCategory(first.sub_category);
       if (!sub) err(line, `no sub-category "${first.sub_category}"`);
-      else if (categoryId && !sameId(sub.category, categoryId)) err(line, `sub-category "${first.sub_category}" isn't in that category`);
+      else if (categoryId && !(sub.categories ?? []).some((c) => sameId(c, categoryId))) err(line, `sub-category "${first.sub_category}" isn't in that category`);
       else wanted.subCategory = sub._id;
     }
 
