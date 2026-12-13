@@ -109,6 +109,7 @@ export const useLinksList = () => {
                 { primary: t("pages"), pathname: "/admin/pages" },
                 { primary: t("banners"), pathname: "/admin/banners" },
                 { primary: t("sections"), pathname: "/admin/sections" },
+                { primary: t("productCardStyle"), pathname: "/admin/product-card" },
             ],
         },
         {

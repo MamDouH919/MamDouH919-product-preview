@@ -1,5 +1,6 @@
 "use client"
 
+import { useSyncExternalStore } from "react"
 import { usePathname } from "next/navigation"
 import { useAppSelector } from "@/Store/store"
 import { useTranslation } from "react-i18next"
@@ -20,6 +21,8 @@ function WhatsAppIcon({ size = 18 }: { size?: number }) {
   )
 }
 
+const noSubscribe = () => () => {}
+
 interface Props {
   slug: string
   productName: string
@@ -33,12 +36,12 @@ export default function WhatsAppButton({ slug, productName, variant = "icon", cl
   const pathname = usePathname()
   const locale = pathname.split("/")[1] ?? "ar"
 
+  // Empty on the server and during hydration, so both render the same link; the full address follows right after.
+  const origin = useSyncExternalStore(noSubscribe, () => window.location.origin, () => "")
+
   if (!whatsapp) return null
 
-  const productUrl =
-    typeof window !== "undefined"
-      ? `${window.location.origin}/${locale}/products/${slug}`
-      : `/${locale}/products/${slug}`
+  const productUrl = `${origin}/${locale}/products/${slug}`
 
   const message = `${t("whatsappProductMessage")}\n${productUrl}`
   const phone = whatsapp.replace(/\D/g, "")
@@ -71,6 +74,7 @@ export default function WhatsAppButton({ slug, productName, variant = "icon", cl
       rel="noopener noreferrer"
       onClick={handleClick}
       title={t("whatsappMoreDetails")}
+      aria-label={`${t("whatsappMoreDetails")}: ${productName}`}
       className={`inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#25d366] hover:bg-[#1ebe5d] text-white transition-colors duration-200 shrink-0 ${className ?? ""}`}
     >
       <WhatsAppIcon size={16} />

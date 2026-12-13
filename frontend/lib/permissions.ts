@@ -41,6 +41,8 @@ const ROUTE_RESOURCES: [string, string][] = [
     ["/admin/pages", "pages"],
     ["/admin/banners", "banners"],
     ["/admin/sections", "sections"],
+    // The page only changes a setting.
+    ["/admin/product-card", "settings"],
     ["/admin/settings", "settings"],
     ["/admin/activity", "activity-log"],
     ["/admin/users", "users"],

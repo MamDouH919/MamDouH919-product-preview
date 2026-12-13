@@ -49,6 +49,33 @@
         "peek": "Centrado con vista previa de los laterales",
         "fade": "Ancho completo con transición suave"
     },
+    "productCardStyle": "Estilo de la tarjeta de producto",
+    "productCardStyleIntro": "Elige cómo se ven los productos en todo el sitio: la tienda, las categorías, las secciones de inicio y la lista de deseos. La vista previa usa productos de tu tienda.",
+    "productCardInUse": "En uso",
+    "productCardUse": "Usar este estilo",
+    "productCardSizes": "{{count}} tallas",
+    "productCardStyles": {
+        "classic": {
+            "title": "Clásica",
+            "description": "Tarjeta blanca con tallas, precio y un botón redondo para añadir. Sirve para cualquier tienda."
+        },
+        "minimal": {
+            "title": "Minimalista",
+            "description": "Sin marco: la foto, el nombre en mayúsculas, una línea y el precio. Elegante, como un catálogo de moda o perfumes."
+        },
+        "overlay": {
+            "title": "Foto completa",
+            "description": "Una foto alta con el nombre y el precio encima. Ideal con fotos profesionales."
+        },
+        "boutique": {
+            "title": "Boutique",
+            "description": "Texto centrado y un botón \"Añadir al carrito\" a todo el ancho. Lo más claro para el cliente y lo que más invita a comprar."
+        },
+        "soft": {
+            "title": "Suave",
+            "description": "Tarjeta teñida con el color de tu tienda, la foto enmarcada y el precio en una etiqueta. Moderna y cercana."
+        }
+    },
     "createBanner": "Crear banner",
     "editBanner": "Editar banner",
     "title": "Título",

@@ -11,6 +11,11 @@ export type BannerStyle = "peek" | "fade";
 
 export const BANNER_STYLES: BannerStyle[] = ["peek", "fade"];
 
+/** How a product is drawn in every storefront grid; picked on the dashboard's "Product card" page. */
+export type ProductCardStyle = "classic" | "minimal" | "overlay" | "boutique" | "soft";
+
+export const PRODUCT_CARD_STYLES: ProductCardStyle[] = ["classic", "minimal", "overlay", "boutique", "soft"];
+
 /** Which languages staff type product and category texts in; one language is saved under every language. */
 export type ContentLanguages = "both" | "ar" | "en" | "es";
 
@@ -36,6 +41,7 @@ export type Setting = {
   /** Days after delivery a customer may request a return; 0 turns customer requests off. */
   returnWindowDays?: number;
   bannerStyle?: BannerStyle;
+  productCardStyle?: ProductCardStyle;
   /** Whether the storefront shows prices; only a store without online orders may turn it off. */
   showPrices?: boolean;
   /** Customers may order what the main warehouse is out of while another holds it. */

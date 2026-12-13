@@ -49,6 +49,33 @@
         "peek": "Centered with peeks",
         "fade": "Full width fade"
     },
+    "productCardStyle": "Product card style",
+    "productCardStyleIntro": "Pick how products look across the whole website: the shop, categories, home sections and wishlist. The preview uses products from your store.",
+    "productCardInUse": "In use",
+    "productCardUse": "Use this style",
+    "productCardSizes": "{{count}} sizes",
+    "productCardStyles": {
+        "classic": {
+            "title": "Classic",
+            "description": "A white card with sizes, the price and a round add button. Fits any store."
+        },
+        "minimal": {
+            "title": "Minimal",
+            "description": "No frame: the photo, the name in capitals, one line and the price. Refined, like a fashion or fragrance catalogue."
+        },
+        "overlay": {
+            "title": "Full photo",
+            "description": "A tall photo with the name and price written over it. Best with strong, professional photos."
+        },
+        "boutique": {
+            "title": "Boutique",
+            "description": "Centred text and a full-width \"Add to cart\" button. The clearest for shoppers and the strongest push to buy."
+        },
+        "soft": {
+            "title": "Soft",
+            "description": "A card tinted with your store's colour, the photo inset and the price on a tag. Modern and friendly."
+        }
+    },
     "createBanner": "Create Banner",
     "editBanner": "Edit Banner",
     "title": "Title",

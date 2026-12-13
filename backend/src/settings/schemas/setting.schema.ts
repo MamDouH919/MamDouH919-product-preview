@@ -29,6 +29,20 @@ export enum BannerStyle {
   FADE = 'fade',
 }
 
+/** How the storefront draws a product in every grid: lists, categories, home sections, wishlist. */
+export enum ProductCardStyle {
+  /** White card, size chips, price with a round add button. */
+  CLASSIC = 'classic',
+  /** No frame: the photo, the name in capitals, a short line and the price, like a fashion catalogue. */
+  MINIMAL = 'minimal',
+  /** Taller photo with the name and price written over its lower part. */
+  OVERLAY = 'overlay',
+  /** Centred text in a framed card, with a full-width "Add to cart" button. */
+  BOUTIQUE = 'boutique',
+  /** A card tinted with the store's colour, the photo inset, the price on a tag. */
+  SOFT = 'soft',
+}
+
 /**
  * Which languages staff type a product's or category's texts in. With one
  * language the dashboard shows a single input and saves its text under every
@@ -169,6 +183,9 @@ export class Setting extends Document {
 
   @Prop({ type: String, enum: BannerStyle, default: BannerStyle.PEEK })
   bannerStyle!: BannerStyle;
+
+  @Prop({ type: String, enum: ProductCardStyle, default: ProductCardStyle.CLASSIC })
+  productCardStyle!: ProductCardStyle;
 
   /** Whether the storefront shows prices. Off suits a showcase store that quotes on WhatsApp. */
   @Prop({ default: true })

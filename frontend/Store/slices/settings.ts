@@ -2,6 +2,7 @@ import { createSlice } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
 import { RootState } from '../store';
 import type { StoreModule } from '@/lib/storeModules';
+import type { ProductCardStyle } from '@/backend-api/settings/types';
 
 export interface SettingsState {
     siteTitle?: Record<string, string>;
@@ -16,6 +17,7 @@ export interface SettingsState {
     address?: string;
     socialMedia?: Record<string, string>[];
     showPrices?: boolean;
+    productCardStyle?: ProductCardStyle;
     /** Customers may order what the main warehouse is out of while another warehouse holds it. */
     preorderEnabled?: boolean;
     /** Left unset until settings load, and when they fail to; read as every module. */
@@ -38,6 +40,7 @@ export const toSettingsState = (settings: any): SettingsState => ({
     address: settings.address,
     socialMedia: settings.socialMedia,
     showPrices: settings.showPrices,
+    productCardStyle: settings.productCardStyle,
     preorderEnabled: settings.preorderEnabled,
     modules: settings.modules,
 });
