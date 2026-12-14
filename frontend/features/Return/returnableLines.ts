@@ -16,5 +16,6 @@ export function returnableLines(order: Order, returns: ReturnRequest[]): Returna
     unitPrice: item.unitPrice,
     purchased: item.quantity,
     returnable: Math.max(0, item.quantity - (taken.get(lineIndex) ?? 0)),
+    offer: item.offer ? { instance: item.offer.instance, name: item.offer.name } : undefined,
   }));
 }

@@ -4,6 +4,7 @@ import { CustomerSession } from "../customers/types";
 import {
   CreateGuestOrderPayload,
   CreateOrderPayload,
+  ExchangePayload,
   GuestOrderResponse,
   Order,
   OrderStatus,
@@ -67,5 +68,11 @@ export const updateOrderStatus = async ({
   note?: string;
 }): Promise<Order> => {
   const response = await api.patch(`/orders/${id}/status`, { status, note });
+  return response.data;
+};
+
+/** Swaps units of an order line for another item at the same price. */
+export const exchangeOrderItem = async ({ id, data }: { id: string; data: ExchangePayload }): Promise<Order> => {
+  const response = await api.post(`/orders/${id}/exchange`, data);
   return response.data;
 };

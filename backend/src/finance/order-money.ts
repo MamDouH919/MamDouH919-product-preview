@@ -55,6 +55,36 @@ export function priceOrder(
   };
 }
 
+/**
+ * Like `priceOrder`, but each line's discount is already decided — a box's
+ * discount stays on the box's own lines, a coupon's goes where it applies.
+ */
+export function priceOrderShares(
+  lines: { unitPriceMinor: number; quantity: number; discountMinor: number }[],
+  shippingFeeMinor: number,
+  taxMinor = 0,
+): OrderAmounts {
+  const totals = lines.map((l) => l.unitPriceMinor * l.quantity);
+  if (lines.some((l, i) => l.discountMinor < 0 || l.discountMinor > totals[i])) {
+    throw new MoneyError("A line's discount cannot exceed the line");
+  }
+  const subtotalMinor = totals.reduce((a, b) => a + b, 0);
+  const discountMinor = lines.reduce((a, l) => a + l.discountMinor, 0);
+  return {
+    subtotalMinor,
+    discountMinor,
+    shippingFeeMinor,
+    taxMinor,
+    totalMinor: subtotalMinor - discountMinor + shippingFeeMinor + taxMinor,
+    lines: lines.map((l, i) => ({
+      unitPriceMinor: l.unitPriceMinor,
+      quantity: l.quantity,
+      lineTotalMinor: totals[i],
+      discountMinor: l.discountMinor,
+    })),
+  };
+}
+
 /** The money fields of an order, as stored — old orders may carry pounds only. */
 export interface StoredOrderMoney {
   subtotal: number;

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
+  Alert,
   Box,
   Button,
   Chip,
@@ -120,6 +121,7 @@ const SectionForm = ({ defaultData }: SectionFormProps) => {
     });
 
   const sectionType = useWatch({ control, name: "type" });
+  const sectionName = useWatch({ control, name: "sectionName" });
 
   const { fields: highlightFields, append: appendHighlight, remove: removeHighlight } =
     useFieldArray({ control, name: "highlights" });
@@ -254,6 +256,11 @@ const SectionForm = ({ defaultData }: SectionFormProps) => {
               ))}
             </Stack>
           </Box>
+        )}
+
+        {/* What each field of the box deals block does: it isn't a regular content section. */}
+        {(isEditing ? defaultData.sectionName : sectionName) === "home-offers" && (
+          <Alert severity="info">{t("homeOffersHint")}</Alert>
         )}
 
         {/* Type selector */}

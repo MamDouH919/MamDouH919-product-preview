@@ -1,6 +1,7 @@
 import { OrderPaymentStatus } from "../finance/types";
 import { LocalizedField } from "../globalTypes";
 import { CouponErrorCode, CouponType } from "../coupons/types";
+import { OfferIssue } from "../offers/types";
 
 export type AppliedCoupon = { code: string; type: CouponType; value: number };
 
@@ -29,6 +30,10 @@ export type OrderItemInput = {
   productId: string;
   variantId?: string;
   quantity: number;
+  /** Set on the items of a box. */
+  offerId?: string;
+  offerInstance?: string;
+  offerSlot?: number;
 };
 
 export type QuoteIssue = "unavailable" | "no_price" | "insufficient_stock";
@@ -50,12 +55,34 @@ export type QuoteLine = {
   /** Of `quantity`, how many would be pre-ordered. */
   preorderQuantity?: number;
   issue?: QuoteIssue;
+  offerId?: string;
+  offerInstance?: string;
+  offerSlot?: number;
+};
+
+/** A box in the basket, priced by the server. */
+export type QuoteBox = {
+  instance: string;
+  offerId: string;
+  name?: LocalizedField;
+  slug?: string;
+  /** The items at their own prices, the extra for pricier items, and what the box comes to. */
+  base: number;
+  surcharge: number;
+  price: number;
+  discount: number;
+  allowCoupons: boolean;
+  issue?: OfferIssue;
 };
 
 export type Quote = {
   items: QuoteLine[];
+  boxes: QuoteBox[];
   subtotal: number;
+  /** Everything taken off: boxes and coupon. */
   discount: number;
+  offerDiscount: number;
+  couponDiscount: number;
   coupon?: AppliedCoupon;
   /** Why the requested coupon doesn't apply; the rest of the quote still stands. */
   couponError?: { code: CouponErrorCode; minSubtotal?: number };
@@ -80,6 +107,48 @@ export type OrderItem = {
   lineTotal: number;
   /** Units sold ahead of stock — they arrive by a transfer from another warehouse. */
   preorderQuantity?: number;
+  /** Set when the line is part of a box. */
+  offer?: { id: string; instance: string; slot: number; name: LocalizedField };
+  /** Units of the line refunded so far. */
+  refundedQty?: number;
+};
+
+/** One side of an exchange: the item as it was named then. */
+export type ExchangedItem = { product: string; variantId?: string; name: LocalizedField; variantLabel?: string; sku?: string };
+
+/** Units of a line swapped for another item at the same price. */
+export type OrderExchange = {
+  _id: string;
+  lineIndex: number;
+  newLineIndex: number;
+  quantity: number;
+  from: ExchangedItem;
+  to: ExchangedItem;
+  /** Whether the replaced units went back on the shelf (false: faulty, written off). Staff only. */
+  restocked?: boolean;
+  /** Staff only. */
+  note?: string;
+  at: string;
+};
+
+export type ExchangePayload = {
+  lineIndex: number;
+  quantity?: number;
+  productId: string;
+  variantId?: string;
+  restock: boolean;
+  note?: string;
+};
+
+/** A box as it was sold. */
+export type OrderOffer = {
+  id: string;
+  instance: string;
+  name: LocalizedField;
+  slug?: string;
+  priceMinor: number;
+  baseMinor: number;
+  discountMinor: number;
 };
 
 export type ShippingAddress = {
@@ -111,6 +180,11 @@ export type Order = {
   subtotal: number;
   discount?: number;
   coupon?: AppliedCoupon;
+  /** Boxes in the order, and what of `discount` they took off. */
+  offers?: OrderOffer[];
+  offerDiscount?: number;
+  /** Units swapped for other items, oldest first. */
+  exchanges?: OrderExchange[];
   shippingFee: number;
   total: number;
   /** Given back through refunded returns. */

@@ -23,6 +23,7 @@ const ROUTE_MODULES: [string, StoreModule[]][] = [
     ["/checkout", ["orders"]],
     ["/orders", ["orders"]],
     ["/account", ["orders"]],
+    ["/offers", ["orders"]],
     ["/track", ["orders"]],
     ["/cart-reminders", ["orders"]],
     // Dashboard
@@ -31,6 +32,7 @@ const ROUTE_MODULES: [string, StoreModule[]][] = [
     ["/admin/cash-flow", ["orders"]],
     ["/admin/refunds", ["orders", "finance"]],
     ["/admin/coupons", ["orders"]],
+    ["/admin/offers", ["orders"]],
     ["/admin/customers", ["orders"]],
     ["/admin/couriers", ["orders", "finance"]],
     ["/admin/price-list", ["orders"]],

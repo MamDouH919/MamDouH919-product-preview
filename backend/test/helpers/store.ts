@@ -3,6 +3,8 @@ import { OrdersService } from '../../src/orders/orders.service';
 import { InventoryService } from '../../src/inventory/inventory.service';
 import { WarehousesService } from '../../src/inventory/warehouses.service';
 import { CouponsService } from '../../src/coupons/coupons.service';
+import { OffersService } from '../../src/offers/offers.service';
+import { OrderExchangeService } from '../../src/orders/order-exchange.service';
 import { JournalService } from '../../src/finance/journal.service';
 import { PaymentsService } from '../../src/finance/payments.service';
 import { FinanceReportsService } from '../../src/finance/finance-reports.service';
@@ -56,6 +58,7 @@ export function buildStore(db: Connection, modules: readonly StoreModule[] = PLA
   const warehouses = new WarehousesService(model('Warehouse'), model('Product'), model('StockMovement'), db, maxWarehouses);
   const inventory = new InventoryService(model('Product'), model('StockMovement'), model('StockTransfer'), model('Counter'), db, journal, warehouses);
   
+  const offers = new OffersService(model('Offer'), model('Product'), modules);
   const coupons = new CouponsService(model('Coupon'), model('Order'), model('CouponUsage'));
   const payments = new PaymentsService(
     model('Payment'),
@@ -84,8 +87,10 @@ export function buildStore(db: Connection, modules: readonly StoreModule[] = PLA
     // Online payment is not under test here; orders in these suites pay on delivery.
     {} as never,
     {} as never,
+    offers,
     modules,
   );
+  const exchanges = new OrderExchangeService(model('Order'), model('Product'), model('ReturnRequest'), model('Refund'), db, inventory, journal, offers, modules);
   const finance = new FinanceReportsService(model('JournalEntry'), model('Order'), model('Setting'), journal);
   const reconciliation = new ReconciliationService(
     model('JournalEntry'),
@@ -188,7 +193,7 @@ export function buildStore(db: Connection, modules: readonly StoreModule[] = PLA
     },
   };
 
-  return { db, delivery, journal, inventory, warehouses, coupons, orders, payments, finance, reconciliation, dashboard, refunds, returns, purchasing, couriers, expenses, statements, periods, moneyAccounts, chart, ledger, ...helpers };
+  return { db, delivery, journal, inventory, warehouses, coupons, offers, exchanges, orders, payments, finance, reconciliation, dashboard, refunds, returns, purchasing, couriers, expenses, statements, periods, moneyAccounts, chart, ledger, ...helpers };
 }
 
 export type Store = ReturnType<typeof buildStore>;

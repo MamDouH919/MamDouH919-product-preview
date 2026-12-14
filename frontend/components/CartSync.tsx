@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useAppDispatch, useAppSelector } from "@/Store/store";
-import { CartItem, hydrateCart } from "@/Store/slices/cart";
+import { CartBox, CartItem, hydrateCart } from "@/Store/slices/cart";
 import { fetchSavedCart, saveCart } from "@/backend-api/cart/queries";
 import { useStoreModules } from "@/Hooks/useStoreModules";
 
@@ -11,6 +11,7 @@ import { useStoreModules } from "@/Hooks/useStoreModules";
 // storefront keeps its own cart without any tenant key in the name.
 const STORAGE_KEY = "cart";
 const COUPON_KEY = "cart-coupon";
+const BOXES_KEY = "cart-boxes";
 /** Quantity steppers fire per click; one save after the clicking stops is enough. */
 const SAVE_DELAY_MS = 1500;
 
@@ -19,6 +20,17 @@ const readCart = (): CartItem[] => {
     const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]");
     return Array.isArray(parsed)
       ? parsed.filter((i) => i && typeof i.productId === "string" && i.quantity > 0)
+      : [];
+  } catch {
+    return [];
+  }
+};
+
+const readBoxes = (): CartBox[] => {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(BOXES_KEY) ?? "[]");
+    return Array.isArray(parsed)
+      ? parsed.filter((b) => b && typeof b.instance === "string" && typeof b.offerId === "string" && Array.isArray(b.items))
       : [];
   } catch {
     return [];
@@ -38,13 +50,15 @@ const CartSync = () => {
 const CartSyncInner = () => {
   const dispatch = useAppDispatch();
   const { i18n } = useTranslation();
-  const { items, couponCode, hydrated } = useAppSelector((state) => state.cart);
+  const { items, boxes, couponCode, hydrated } = useAppSelector((state) => state.cart);
   const isLoggedIn = useAppSelector((state) => state.customer.isLoggedIn);
   // Pushing is held back until this sign-in's saved cart has been read —
   // otherwise an empty cart on a new device would wipe the saved one.
   const serverReady = useRef(false);
   const latestItems = useRef(items);
   latestItems.current = items;
+  const latestBoxes = useRef(boxes);
+  latestBoxes.current = boxes;
 
   useEffect(() => {
     let saved: string | undefined;
@@ -53,19 +67,20 @@ const CartSyncInner = () => {
     } catch {
       saved = undefined;
     }
-    dispatch(hydrateCart({ items: readCart(), couponCode: saved }));
+    dispatch(hydrateCart({ items: readCart(), boxes: readBoxes(), couponCode: saved }));
   }, [dispatch]);
 
   useEffect(() => {
     if (!hydrated) return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+      localStorage.setItem(BOXES_KEY, JSON.stringify(boxes));
       if (couponCode) localStorage.setItem(COUPON_KEY, couponCode);
       else localStorage.removeItem(COUPON_KEY);
     } catch {
       // Private mode or full storage — the cart still works for this visit.
     }
-  }, [items, couponCode, hydrated]);
+  }, [items, boxes, couponCode, hydrated]);
 
   // On sign-in: an empty cart here picks up the one saved on the account; a
   // non-empty one wins and is pushed by the effect below.
@@ -81,10 +96,12 @@ const CartSyncInner = () => {
       .then((saved) => {
         if (cancelled) return;
         serverReady.current = true;
-        if (latestItems.current.length === 0 && saved.items.length > 0) {
-          dispatch(hydrateCart({ items: saved.items, couponCode }));
-        } else if (latestItems.current.length > 0) {
-          saveCart(latestItems.current, i18n.language).catch(() => null);
+        const emptyHere = latestItems.current.length === 0 && latestBoxes.current.length === 0;
+        const savedBoxes = saved.boxes ?? [];
+        if (emptyHere && (saved.items.length > 0 || savedBoxes.length > 0)) {
+          dispatch(hydrateCart({ items: saved.items, boxes: savedBoxes, couponCode }));
+        } else if (!emptyHere) {
+          saveCart(latestItems.current, latestBoxes.current, i18n.language).catch(() => null);
         }
       })
       .catch(() => {
@@ -102,10 +119,10 @@ const CartSyncInner = () => {
     if (!isLoggedIn || !hydrated || !serverReady.current) return;
     const timer = setTimeout(() => {
       // Best effort: the local cart is the one that matters for checkout.
-      saveCart(items, i18n.language).catch(() => null);
+      saveCart(items, boxes, i18n.language).catch(() => null);
     }, SAVE_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [items, isLoggedIn, hydrated, i18n.language]);
+  }, [items, boxes, isLoggedIn, hydrated, i18n.language]);
 
   return null;
 };

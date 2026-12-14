@@ -40,6 +40,7 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
       { slug: "orders", actions: ["read", "update"], modules: ["orders"] },
       { slug: "customers", actions: ["read", "update"], modules: ["orders"] },
       { slug: "coupons", actions: CRUD, modules: ["orders"] },
+      { slug: "offers", actions: CRUD, modules: ["orders"] },
       { slug: "price-list", actions: CRUD, modules: ["orders"] },
       { slug: "refunds", actions: ["read", "request", "approve", "execute"], modules: ["orders", "finance"] },
       { slug: "settlements", actions: ["read", "create", "update", "execute"], modules: ["orders", "finance"] },

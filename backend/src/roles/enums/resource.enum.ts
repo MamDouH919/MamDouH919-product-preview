@@ -19,6 +19,8 @@ export enum Resource {
   CUSTOMERS = 'customers',
   ORDERS = 'orders',
   COUPONS = 'coupons',
+  /** Boxes and bundles sold at a special price. */
+  OFFERS = 'offers',
   PAGES = 'pages',
   PRICE_LIST = 'price-list',
   REVIEWS = 'reviews',

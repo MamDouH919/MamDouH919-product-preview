@@ -19,6 +19,7 @@ const ROUTE_RESOURCES: [string, string][] = [
     ["/admin/refunds", "refunds"],
     ["/admin/cash-flow", "finance-reports"],
     ["/admin/coupons", "coupons"],
+    ["/admin/offers", "offers"],
     ["/admin/customers", "customers"],
     ["/admin/products", "products"],
     ["/admin/categories", "categories"],

@@ -1,4 +1,5 @@
 import type { ResolveOutcome } from '../online-payments/dto/gateway-resolve.dto';
+import { splitBox } from '../offers/offer-pricing';
 import {
   BadRequestException,
   ConflictException,
@@ -707,6 +708,13 @@ export class RefundsService {
     for (const line of requested) {
       const left = cap.lines[line.lineIndex].remainingQty;
       if (line.quantity > left) throw new BadRequestException(`Only ${left} of line ${line.lineIndex + 1} can still be refunded`);
+    }
+    // A box was sold as one: it is refunded as one, every item in full.
+    if (splitBox(order.items, requested, (i) => cap.lines[i].remainingQty)) {
+      throw new BadRequestException({
+        message: 'Items bought in a box can only be refunded together: every item of the box, in full.',
+        code: 'offer_split',
+      });
     }
     return { order, ret, requested, cap, rules: await this.rules(session) };
   }

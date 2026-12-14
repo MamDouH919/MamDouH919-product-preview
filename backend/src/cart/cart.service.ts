@@ -2,7 +2,8 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { InjectModel } from '@nestjs/mongoose';
 import { JwtService } from '@nestjs/jwt';
 import { Model, Types } from 'mongoose';
-import { Customer, SavedCartItem } from '../customers/schemas/customer.schema';
+import { Customer, SavedBox, SavedCartItem } from '../customers/schemas/customer.schema';
+import { Offer } from '../offers/schemas/offer.schema';
 import { Product } from '../products/schemas/product.schema';
 import { LocalizedField } from '../common/schemas/localized-field.schema';
 import { SaveCartDto } from './dto/cart.dto';
@@ -18,6 +19,28 @@ export interface CartLine {
   slug: string;
   price?: number;
 }
+
+/** A saved box as the storefront cart holds it — shaped like the frontend's `CartBox`. */
+export interface CartBoxLine {
+  instance: string;
+  offerId: string;
+  name: LocalizedField;
+  slug: string;
+  image?: string;
+  items: (CartLine & { slot: number })[];
+}
+
+/** Boxes in the same order with the same picks. */
+const sameBoxes = (a: SavedBox[] = [], b: SavedBox[] = []) =>
+  a.length === b.length &&
+  a.every(
+    (box, i) =>
+      box.offer.equals(b[i].offer) &&
+      box.instance === b[i].instance &&
+      box.items.length === b[i].items.length &&
+      box.items.every((item, k) => item.slot === b[i].items[k].slot) &&
+      sameItems(box.items, b[i].items),
+  );
 
 const OPT_OUT_TOKEN_TYPE = 'cart-reminders-opt-out';
 
@@ -36,14 +59,48 @@ export class CartService {
   constructor(
     @InjectModel(Customer.name) private customerModel: Model<Customer>,
     @InjectModel(Product.name) private productModel: Model<Product>,
+    @InjectModel(Offer.name) private offerModel: Model<Offer>,
     private readonly jwtService: JwtService,
   ) {}
 
   /** The saved basket with what's needed to show it, minus anything no longer for sale. */
-  async getCart(customerId: string): Promise<{ items: CartLine[] }> {
+  async getCart(customerId: string): Promise<{ items: CartLine[]; boxes: CartBoxLine[] }> {
     const customer = await this.customerModel.findById(customerId).select('+cart').lean().exec();
     if (!customer) throw new NotFoundException('Customer not found');
-    return { items: await this.describe(customer.cart?.items ?? []) };
+    return {
+      items: await this.describe(customer.cart?.items ?? []),
+      boxes: await this.describeBoxes(customer.cart?.boxes ?? []),
+    };
+  }
+
+  /**
+   * Saved boxes, ready to show. A box whose offer is gone, or that lost an
+   * item, is dropped whole — half a box can't be bought.
+   */
+  async describeBoxes(boxes: SavedBox[]): Promise<CartBoxLine[]> {
+    if (!boxes.length) return [];
+    const offers = await this.offerModel
+      .find({ _id: { $in: boxes.map((b) => b.offer) } })
+      .select('name slug image')
+      .lean()
+      .exec();
+    const byId = new Map(offers.map((o) => [String(o._id), o]));
+    const described: CartBoxLine[] = [];
+    for (const box of boxes) {
+      const offer = byId.get(String(box.offer));
+      if (!offer) continue;
+      const lines = await this.describe(box.items);
+      if (lines.length !== box.items.length) continue;
+      described.push({
+        instance: box.instance,
+        offerId: String(offer._id),
+        name: offer.name,
+        slug: offer.slug,
+        image: offer.image,
+        items: lines.map((line, i) => ({ ...line, slot: box.items[i].slot })),
+      });
+    }
+    return described;
   }
 
   /**
@@ -61,12 +118,23 @@ export class CartService {
       quantity: item.quantity,
     }));
 
-    if (!items.length) {
+    const boxes: SavedBox[] = (dto.boxes ?? []).map((box) => ({
+      offer: new Types.ObjectId(box.offerId),
+      instance: box.instance,
+      items: box.items.map((item) => ({
+        product: new Types.ObjectId(item.productId),
+        variantId: item.variantId ? new Types.ObjectId(item.variantId) : undefined,
+        quantity: item.quantity,
+        slot: item.slot,
+      })),
+    }));
+
+    if (!items.length && !boxes.length) {
       if (customer.cart) await this.customerModel.updateOne({ _id: customer._id }, { $unset: { cart: 1 } }).exec();
       return { saved: true };
     }
 
-    if (sameItems(customer.cart?.items, items)) {
+    if (sameItems(customer.cart?.items, items) && sameBoxes(customer.cart?.boxes, boxes)) {
       if (dto.locale && dto.locale !== customer.cart?.locale) {
         await this.customerModel.updateOne({ _id: customer._id }, { $set: { 'cart.locale': dto.locale } }).exec();
       }
@@ -77,7 +145,7 @@ export class CartService {
       .updateOne(
         { _id: customer._id },
         // `remindedAt` survives: being older than the new `updatedAt` is what makes a reminder due again.
-        { $set: { 'cart.items': items, 'cart.locale': dto.locale, 'cart.updatedAt': new Date() } },
+        { $set: { 'cart.items': items, 'cart.boxes': boxes, 'cart.locale': dto.locale, 'cart.updatedAt': new Date() } },
       )
       .exec();
     return { saved: true };

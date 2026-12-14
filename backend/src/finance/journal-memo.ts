@@ -102,6 +102,10 @@ const TEMPLATES = {
     en: (p) => `Order #${p.order} delivered`,
     ar: (p) => `تم تسليم الطلب #${p.order}`,
   },
+  order_exchanged: {
+    en: (p) => `Order #${p.order}: ${p.qty} unit(s) exchanged for a replacement`,
+    ar: (p) => `الطلب #${p.order}: استبدال ${p.qty} وحدة بمنتج بديل`,
+  },
   order_cancelled: {
     en: (p) => `Order #${p.order} cancelled — stock back on the shelf`,
     ar: (p) => `تم إلغاء الطلب #${p.order} — رجوع البضاعة للمخزون`,
@@ -138,6 +142,7 @@ const TEMPLATES_ES: Record<keyof typeof TEMPLATES, (p: MemoParams) => string> = 
   refund: (p) => `Reembolso n.º ${p.refund} del pedido n.º ${p.order}`,
   order_placed: (p) => `Pedido n.º ${p.order} realizado: mercancía reservada al coste`,
   order_delivered: (p) => `Pedido n.º ${p.order} entregado`,
+  order_exchanged: (p) => `Pedido n.º ${p.order}: ${p.qty} unidad(es) cambiadas por un reemplazo`,
   order_cancelled: (p) => `Pedido n.º ${p.order} cancelado: el stock vuelve a la estantería`,
   transfer: () => 'Transferencia entre cuentas',
   opening_balance: () => 'Saldo inicial',

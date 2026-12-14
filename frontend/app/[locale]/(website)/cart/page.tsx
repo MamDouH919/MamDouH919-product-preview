@@ -20,7 +20,8 @@ import Remove from "@mui/icons-material/Remove";
 import DeleteOutline from "@mui/icons-material/DeleteOutline";
 import ShoppingBagOutlined from "@mui/icons-material/ShoppingBagOutlined";
 import { useAppDispatch, useAppSelector } from "@/Store/store";
-import { CartItem, removeFromCart, setCartQuantity } from "@/Store/slices/cart";
+import { CartItem, cartInputs, removeBox, removeFromCart, setCartQuantity } from "@/Store/slices/cart";
+import CartBoxRow from "@/features/Offer/CartBoxRow";
 import { useQuoteQuery } from "@/backend-api/orders/hooks";
 import { QuoteLine } from "@/backend-api/orders/types";
 import { getBackendUri } from "@/utils/helperFunctions";
@@ -36,17 +37,15 @@ const CartPage = () => {
   const lang = i18n.language;
   const router = useRouter();
   const dispatch = useAppDispatch();
-  const { items, couponCode, hydrated } = useAppSelector((state) => state.cart);
+  const { items, boxes, couponCode, hydrated } = useAppSelector((state) => state.cart);
   const fallbackCurrency = useCurrency();
 
-  const inputs = useMemo(
-    () => items.map(({ productId, variantId, quantity }) => ({ productId, variantId, quantity })),
-    [items]
-  );
+  const inputs = useMemo(() => cartInputs(items, boxes), [items, boxes]);
   const { data: quote, isLoading, isError } = useQuoteQuery(inputs, couponCode);
 
   const quoteByKey = useMemo(
-    () => new Map((quote?.items ?? []).map((line) => [lineKey(line), line])),
+    // Loose lines only: a box's items are shown with their box.
+    () => new Map((quote?.items ?? []).filter((line) => !line.offerInstance).map((line) => [lineKey(line), line])),
     [quote]
   );
   const currency = localized(quote?.currency, lang) || fallbackCurrency;
@@ -64,7 +63,7 @@ const CartPage = () => {
     );
   }
 
-  if (items.length === 0) {
+  if (items.length === 0 && boxes.length === 0) {
     return (
       <Container maxWidth="sm" sx={{ py: 10, textAlign: "center" }}>
         <ShoppingBagOutlined sx={{ fontSize: 64, color: "text.disabled", mb: 2 }} />
@@ -89,6 +88,16 @@ const CartPage = () => {
 
       <Stack direction={{ xs: "column", md: "row" }} spacing={3} alignItems="flex-start">
         <Stack spacing={2} flex={1} width="100%">
+          {boxes.map((box) => (
+            <CartBoxRow
+              key={box.instance}
+              box={box}
+              quoted={quote?.boxes?.find((b) => b.instance === box.instance)}
+              lines={(quote?.items ?? []).filter((l) => l.offerInstance === box.instance)}
+              currency={currency}
+              onRemove={() => dispatch(removeBox(box.instance))}
+            />
+          ))}
           {items.map((item) => (
             <CartRow
               key={lineKey(item)}
@@ -123,10 +132,13 @@ const CartPage = () => {
           ) : (
             <Stack spacing={1.25}>
               <SummaryRow label={t("subtotal")} value={formatMoney(quote.subtotal, currency)} />
-              {quote.discount > 0 && (
+              {quote.offerDiscount > 0 && (
+                <SummaryRow label={t("offers.discount")} value={`− ${formatMoney(quote.offerDiscount, currency)}`} />
+              )}
+              {quote.couponDiscount > 0 && (
                 <SummaryRow
                   label={`${t("discount")} (${quote.coupon?.code})`}
-                  value={`− ${formatMoney(quote.discount, currency)}`}
+                  value={`− ${formatMoney(quote.couponDiscount, currency)}`}
                 />
               )}
               <SummaryRow

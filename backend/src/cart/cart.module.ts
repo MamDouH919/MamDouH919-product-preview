@@ -6,6 +6,7 @@ import { CartReminderScheduler } from './cart-reminder.scheduler';
 import { Customer, CustomerSchema } from '../customers/schemas/customer.schema';
 import { Product, ProductSchema } from '../products/schemas/product.schema';
 import { Order, OrderSchema } from '../orders/schemas/order.schema';
+import { Offer, OfferSchema } from '../offers/schemas/offer.schema';
 import { Setting, SettingSchema } from '../settings/schemas/setting.schema';
 import { MailModule } from '../mail/mail.module';
 import { CustomerAuthGuard } from '../guards/customer-auth.guard';
@@ -21,6 +22,7 @@ import { tenantModelProvider } from '../common/tenant/tenant-model.provider';
     CustomerAuthGuard,
     tenantModelProvider(Customer.name, CustomerSchema),
     tenantModelProvider(Product.name, ProductSchema),
+    tenantModelProvider(Offer.name, OfferSchema),
     // Read-only here: skipping customers who ordered after their cart changed.
     tenantModelProvider(Order.name, OrderSchema),
     tenantModelProvider(Setting.name, SettingSchema),

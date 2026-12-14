@@ -8,6 +8,123 @@ import { OrderPaymentStatus, OrderStatus, PaymentMethod } from '../enums/order-s
  * of purchase — renaming a product, changing its price or deleting it later
  * must not rewrite what the customer actually bought.
  */
+/** Which box a line was picked into. Every line of one box shares `instance`. */
+@Schema({ _id: false })
+export class OrderItemOffer {
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'Offer', required: true })
+  id!: Types.ObjectId;
+
+  @Prop({ required: true })
+  instance!: string;
+
+  @Prop({ required: true })
+  slot!: number;
+
+  @Prop({ type: LocalizedFieldSchema, required: true })
+  name!: LocalizedField;
+}
+
+export const OrderItemOfferSchema = SchemaFactory.createForClass(OrderItemOffer);
+
+/**
+ * A box as it was sold: the offer's terms then, and what it came to. Its
+ * lines carry the same `instance`; a box is only ever returned whole.
+ */
+@Schema({ _id: false })
+export class OrderOffer {
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'Offer', required: true })
+  id!: Types.ObjectId;
+
+  @Prop({ required: true })
+  instance!: string;
+
+  @Prop({ type: LocalizedFieldSchema, required: true })
+  name!: LocalizedField;
+
+  @Prop({ required: false })
+  slug?: string;
+
+  @Prop({ required: true })
+  pricingType!: string;
+
+  @Prop({ required: true })
+  value!: number;
+
+  /** The items at their own prices. */
+  @Prop({ required: true })
+  baseMinor!: number;
+
+  /** What the box cost, before any coupon. */
+  @Prop({ required: true })
+  priceMinor!: number;
+
+  @Prop({ required: true })
+  discountMinor!: number;
+}
+
+export const OrderOfferSchema = SchemaFactory.createForClass(OrderOffer);
+
+/** What one side of an exchange was: a product (and variant) as named then. */
+@Schema({ _id: false })
+export class ExchangedItem {
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'Product', required: true })
+  product!: Types.ObjectId;
+
+  @Prop({ type: SchemaTypes.ObjectId, required: false })
+  variantId?: Types.ObjectId;
+
+  @Prop({ type: LocalizedFieldSchema, required: true })
+  name!: LocalizedField;
+
+  @Prop({ required: false })
+  variantLabel?: string;
+
+  @Prop({ required: false })
+  sku?: string;
+}
+
+export const ExchangedItemSchema = SchemaFactory.createForClass(ExchangedItem);
+
+/**
+ * Units of a line swapped for another item at the same price — a faulty
+ * piece replaced. The line now names the replacement; this keeps what it was.
+ */
+@Schema({ _id: true })
+export class OrderExchange {
+  _id!: Types.ObjectId;
+
+  /** The line exchanged, and the line the replacement landed on (the same one when every unit was swapped). */
+  @Prop({ required: true })
+  lineIndex!: number;
+
+  @Prop({ required: true })
+  newLineIndex!: number;
+
+  @Prop({ required: true, min: 1 })
+  quantity!: number;
+
+  @Prop({ type: ExchangedItemSchema, required: true })
+  from!: ExchangedItem;
+
+  @Prop({ type: ExchangedItemSchema, required: true })
+  to!: ExchangedItem;
+
+  /** Whether the replaced units went back on the shelf (false: faulty, written off). */
+  @Prop({ default: false })
+  restocked!: boolean;
+
+  @Prop({ required: false })
+  note?: string;
+
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'User', required: false })
+  by?: Types.ObjectId;
+
+  @Prop({ type: Date, default: Date.now })
+  at!: Date;
+}
+
+export const OrderExchangeSchema = SchemaFactory.createForClass(OrderExchange);
+
 @Schema({ _id: false })
 export class OrderItem {
   @Prop({ type: SchemaTypes.ObjectId, ref: 'Product', required: true })
@@ -53,6 +170,14 @@ export class OrderItem {
   /** This line's share of the order discount, so line totals net of discount add up exactly. */
   @Prop({ required: false })
   discountMinor?: number;
+
+  /** Set when the line is part of a box. */
+  @Prop({ type: OrderItemOfferSchema, required: false })
+  offer?: OrderItemOffer;
+
+  /** Of `discountMinor`, the part that is the box's own discount (the rest is the coupon's). */
+  @Prop({ required: false })
+  offerDiscountMinor?: number;
 
   /**
    * What the units cost when they were taken off the shelf (minor units), and
@@ -250,6 +375,21 @@ export class Order extends Document {
 
   @Prop({ type: AppliedCouponSchema, required: false })
   coupon?: AppliedCoupon;
+
+  /** Units swapped for other items after the order was placed, oldest first. */
+  @Prop({ type: [OrderExchangeSchema], default: [] })
+  exchanges!: OrderExchange[];
+
+  /** Boxes in the order. Their lines are in `items`, tagged with the box's instance. */
+  @Prop({ type: [OrderOfferSchema], default: [] })
+  offers!: OrderOffer[];
+
+  /** Of `discount`, what the boxes took off; the rest is the coupon's. */
+  @Prop({ default: 0 })
+  offerDiscount!: number;
+
+  @Prop({ default: 0 })
+  offerDiscountMinor!: number;
 
   @Prop({ default: 0 })
   shippingFee!: number;

@@ -8,6 +8,7 @@ import {
   IsMongoId,
   IsOptional,
   IsString,
+  Matches,
   Max,
   Min,
   ValidateNested,
@@ -31,6 +32,33 @@ export class SavedCartItemDto {
   quantity!: number;
 }
 
+export class SavedBoxItemDto extends SavedCartItemDto {
+  @ApiProperty({ minimum: 0 })
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(20)
+  slot!: number;
+}
+
+export class SavedBoxDto {
+  @ApiProperty()
+  @IsMongoId()
+  offerId!: string;
+
+  @ApiProperty()
+  @IsString()
+  @Matches(/^[A-Za-z0-9_-]{6,64}$/)
+  instance!: string;
+
+  @ApiProperty({ type: [SavedBoxItemDto] })
+  @IsArray()
+  @ArrayMaxSize(100)
+  @ValidateNested({ each: true })
+  @Type(() => SavedBoxItemDto)
+  items!: SavedBoxItemDto[];
+}
+
 export class SaveCartDto {
   @ApiProperty({ type: [SavedCartItemDto] })
   @IsArray()
@@ -38,6 +66,14 @@ export class SaveCartDto {
   @ValidateNested({ each: true })
   @Type(() => SavedCartItemDto)
   items!: SavedCartItemDto[];
+
+  @ApiProperty({ required: false, type: [SavedBoxDto] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @ValidateNested({ each: true })
+  @Type(() => SavedBoxDto)
+  boxes?: SavedBoxDto[];
 
   @ApiProperty({ required: false, enum: ['en', 'ar', 'es'] })
   @IsOptional()

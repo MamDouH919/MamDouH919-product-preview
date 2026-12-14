@@ -37,10 +37,51 @@ export type Fetched<T> = { ok: true; data: T } | { ok: false; missing: boolean }
 export async function fetchBackendResult<T>(path: string, revalidate = 300): Promise<Fetched<T>> {
   const backendUrl = await requestBackendUrl();
   if (!backendUrl) return { ok: false, missing: false };
+  return cachedFetch<T>(`${backendUrl}${path}`, revalidate);
+}
+
+/**
+ * Backend answers kept in memory for `revalidate` seconds, by URL (the URL
+ * carries the store, so stores never share an entry).
+ *
+ * Not Next's fetch cache: that one stores only 200 responses, so once
+ * something is deleted (a home page section, a product) the fresh 404 is
+ * never stored and the old 200 is served forever. Here a 404 replaces what
+ * was there like any other answer. When the backend can't be reached, the
+ * last answer it gave is kept rather than blanking the page.
+ */
+type CacheEntry = { result: Fetched<unknown>; expires: number };
+const CACHE_LIMIT = 5000;
+const cache = new Map<string, CacheEntry>();
+const inFlight = new Map<string, Promise<Fetched<unknown>>>();
+
+async function cachedFetch<T>(url: string, revalidate: number): Promise<Fetched<T>> {
+  const hit = cache.get(url);
+  if (hit && hit.expires > Date.now()) return hit.result as Fetched<T>;
+
+  // Many components on one page ask for the same thing at once: one request serves them all.
+  let pending = inFlight.get(url);
+  if (!pending) {
+    pending = fetchOnce(url).finally(() => inFlight.delete(url));
+    inFlight.set(url, pending);
+  }
+  const result = await pending;
+
+  const unreachable = !result.ok && !result.missing;
+  if (unreachable) return (hit?.result ?? result) as Fetched<T>;
+
+  // Re-inserting moves the URL to the end, so the oldest entries are dropped first.
+  cache.delete(url);
+  cache.set(url, { result, expires: Date.now() + revalidate * 1000 });
+  if (cache.size > CACHE_LIMIT) cache.delete(cache.keys().next().value!);
+  return result as Fetched<T>;
+}
+
+async function fetchOnce(url: string): Promise<Fetched<unknown>> {
   try {
-    const res = await fetch(`${backendUrl}${path}`, { next: { revalidate } });
+    const res = await fetch(url, { cache: "no-store" });
     if (!res.ok) return { ok: false, missing: res.status === 404 };
-    return { ok: true, data: (await res.json()) as T };
+    return { ok: true, data: await res.json() };
   } catch {
     return { ok: false, missing: false };
   }

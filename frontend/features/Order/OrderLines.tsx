@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useTranslation } from "react-i18next";
 import { Box, Divider, Stack, Typography } from "@mui/material";
 import ShoppingBagOutlined from "@mui/icons-material/ShoppingBagOutlined";
+import Inventory2Outlined from "@mui/icons-material/Inventory2Outlined";
 import { LocalizedField } from "@/backend-api/globalTypes";
 import { getBackendUri } from "@/utils/helperFunctions";
 import { formatMoney, localized } from "./format";
@@ -18,6 +19,18 @@ export type OrderLine = {
   lineTotal: number;
   /** Units of it that are pre-ordered. */
   preorderQuantity?: number;
+  /** The box the line was picked into; a box's lines come one after another. */
+  box?: { key: string; name?: LocalizedField };
+};
+
+/** The lines of an order or quote, tagged with their box from its `offer`/`offerInstance`. */
+export const withBoxes = <T extends { offer?: { instance: string; name: LocalizedField }; offerInstance?: string }>(
+  line: T,
+  boxNames?: Map<string, LocalizedField | undefined>
+): OrderLine["box"] => {
+  if (line.offer) return { key: line.offer.instance, name: line.offer.name };
+  if (line.offerInstance) return { key: line.offerInstance, name: boxNames?.get(line.offerInstance) };
+  return undefined;
 };
 
 /** A read-only list of lines with subtotal, delivery and total underneath. */
@@ -25,6 +38,7 @@ const OrderLines = ({
   lines,
   subtotal,
   discount = 0,
+  offerDiscount = 0,
   couponCode,
   shippingFee,
   shippingPending = false,
@@ -34,6 +48,8 @@ const OrderLines = ({
   lines: OrderLine[];
   subtotal: number;
   discount?: number;
+  /** Of `discount`, what boxes took off; the rest is the coupon's. */
+  offerDiscount?: number;
   couponCode?: string;
   shippingFee: number;
   /** No delivery area chosen yet, so the fee isn't known. */
@@ -46,8 +62,17 @@ const OrderLines = ({
 
   return (
     <Stack spacing={2}>
-      {lines.map((line) => (
-        <Stack key={line.key} direction="row" spacing={2} alignItems="center">
+      {lines.map((line, i) => (
+        <Box key={line.key}>
+        {line.box && line.box.key !== lines[i - 1]?.box?.key && (
+          <Stack direction="row" spacing={1} alignItems="center" mb={1} color="primary.main">
+            <Inventory2Outlined fontSize="small" />
+            <Typography variant="body2" fontWeight={700}>
+              {localized(line.box.name, lang) || t("offers.box")}
+            </Typography>
+          </Stack>
+        )}
+        <Stack direction="row" spacing={2} alignItems="center" sx={line.box ? { ps: 1.5, borderInlineStart: "2px solid", borderColor: "primary.light" } : undefined}>
           <Box
             sx={{
               position: "relative",
@@ -86,16 +111,20 @@ const OrderLines = ({
             {formatMoney(line.lineTotal, currency)}
           </Typography>
         </Stack>
+        </Box>
       ))}
 
       <Divider />
 
       <Stack spacing={1}>
         <Row label={t("subtotal")} value={formatMoney(subtotal, currency)} />
-        {discount > 0 && (
+        {offerDiscount > 0 && (
+          <Row label={t("offers.discount")} value={`− ${formatMoney(offerDiscount, currency)}`} accent />
+        )}
+        {discount - offerDiscount > 0.001 && (
           <Row
             label={couponCode ? `${t("discount")} (${couponCode})` : t("discount")}
-            value={`− ${formatMoney(discount, currency)}`}
+            value={`− ${formatMoney(Math.round((discount - offerDiscount) * 100) / 100, currency)}`}
             accent
           />
         )}

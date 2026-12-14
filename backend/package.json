@@ -30,7 +30,8 @@
     "migrate:r2": "ts-node -r tsconfig-paths/register scripts/migrate-uploads-to-r2.ts",
     "seed:products": "ts-node -r tsconfig-paths/register scripts/seed-products.ts",
     "seed:sections": "ts-node -r tsconfig-paths/register scripts/seed-sections.ts",
-    "seed:policies": "ts-node -r tsconfig-paths/register scripts/seed-policies.ts"
+    "seed:policies": "ts-node -r tsconfig-paths/register scripts/seed-policies.ts",
+    "seed:permissions": "ts-node -r tsconfig-paths/register scripts/seed-permissions.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1154.0",

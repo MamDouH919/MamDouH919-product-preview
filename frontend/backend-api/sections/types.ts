@@ -35,4 +35,6 @@ export const HOME_SECTIONS: { name: string; type: SectionType }[] = [
   { name: 'home-gallery', type: 'GALLERY' },
   { name: 'home-cta', type: 'LINKS' },
   { name: 'home-faq', type: 'FAQ' },
+  // The box deals block: its title, an optional banner above the boxes, and off to hide it.
+  { name: 'home-offers', type: 'DEFAULT' },
 ];

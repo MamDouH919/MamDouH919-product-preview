@@ -21,6 +21,7 @@ import { CustomersModule } from './customers/customers.module';
 import { CustomerAuthModule } from './customer-auth/customer-auth.module';
 import { OrdersModule } from './orders/orders.module';
 import { CouponsModule } from './coupons/coupons.module';
+import { OffersModule } from './offers/offers.module';
 import { PagesModule } from './pages/pages.module';
 import { PriceListModule } from './price-list/price-list.module';
 import { ReportsModule } from './reports/reports.module';
@@ -90,6 +91,7 @@ import { StoreModuleGuard } from './guards/store-module.guard';
     CustomersModule,
     OrdersModule,
     CouponsModule,
+    OffersModule,
     PagesModule,
     PriceListModule,
     ReportsModule,

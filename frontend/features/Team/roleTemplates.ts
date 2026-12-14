@@ -61,6 +61,7 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
       orders: ["read", "update"],
       customers: ["read", "update"],
       coupons: CRUD,
+      offers: CRUD,
       refunds: ["read", "request"],
       settlements: ["read", "create", "update"],
       products: READ,

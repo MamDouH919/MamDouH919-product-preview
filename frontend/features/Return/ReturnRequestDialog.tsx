@@ -5,6 +5,8 @@ import { useTranslation } from "react-i18next";
 import {
   Avatar,
   Box,
+  Checkbox,
+  FormControlLabel,
   Button,
   Dialog,
   DialogActions,
@@ -18,6 +20,7 @@ import {
 } from "@mui/material";
 import Add from "@mui/icons-material/Add";
 import Remove from "@mui/icons-material/Remove";
+import Inventory2Outlined from "@mui/icons-material/Inventory2Outlined";
 import { CreateReturnPayload, RETURN_REASONS, ReturnReason, ReturnableLine } from "@/backend-api/returns/types";
 import { getBackendUri } from "@/utils/helperFunctions";
 import { localized } from "@/features/Order/format";
@@ -62,6 +65,14 @@ export default function ReturnRequestDialog({
       [line.lineIndex]: Math.min(line.returnable, Math.max(0, (prev[line.lineIndex] ?? 0) + by)),
     }));
 
+  // A box goes back whole: one switch picks every item of it, in full.
+  const boxes = [...new Set(lines.filter((l) => l.offer).map((l) => l.offer!.instance))].map((instance) => {
+    const items = lines.filter((l) => l.offer?.instance === instance);
+    return { instance, name: items[0].offer!.name, items, open: items.every((l) => l.returnable > 0) };
+  });
+  const toggleBox = (items: ReturnableLine[], on: boolean) =>
+    setQuantities((prev) => ({ ...prev, ...Object.fromEntries(items.map((l) => [l.lineIndex, on ? l.returnable : 0])) }));
+
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
       <DialogTitle>{title}</DialogTitle>
@@ -72,8 +83,36 @@ export default function ReturnRequestDialog({
               {hint}
             </Typography>
           )}
+          {boxes.map((box) => (
+            <Box key={box.instance} sx={{ border: 1, borderColor: "divider", borderRadius: 2, p: 1.5 }}>
+              <FormControlLabel
+                disabled={!box.open}
+                control={
+                  <Checkbox
+                    checked={box.items.every((l) => (quantities[l.lineIndex] ?? 0) > 0)}
+                    onChange={(e) => toggleBox(box.items, e.target.checked)}
+                  />
+                }
+                label={
+                  <Stack direction="row" spacing={1} alignItems="center">
+                    <Inventory2Outlined fontSize="small" color="primary" />
+                    <Typography fontWeight={700}>{localized(box.name, lang) || t("offers.box")}</Typography>
+                  </Stack>
+                }
+              />
+              <Typography variant="caption" color="text.secondary" display="block" mb={1}>
+                {box.open ? t("offers.returnWholeBox") : t("alreadyReturned")}
+              </Typography>
+              {box.items.map((l) => (
+                <Typography key={l.lineIndex} variant="body2" sx={{ ps: 4 }}>
+                  {l.purchased}× {localized(l.name, lang)}
+                  {l.variantLabel ? ` · ${l.variantLabel}` : ""}
+                </Typography>
+              ))}
+            </Box>
+          ))}
           <Stack spacing={1.5}>
-            {lines.map((line) => {
+            {lines.filter((l) => !l.offer).map((line) => {
               const value = quantities[line.lineIndex] ?? 0;
               const disabled = line.returnable === 0;
               return (

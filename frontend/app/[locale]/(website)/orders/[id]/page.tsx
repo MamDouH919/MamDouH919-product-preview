@@ -28,7 +28,8 @@ import { useCurrency } from "@/Hooks/useCurrency";
 import CustomLink from "@/components/CustomLink";
 import TextInputComponent from "@/components/MUI/ControlMUItextField";
 import OrderStatusChip from "@/features/Order/OrderStatusChip";
-import OrderLines from "@/features/Order/OrderLines";
+import OrderLines, { withBoxes } from "@/features/Order/OrderLines";
+import OrderExchanges from "@/features/Order/OrderExchanges";
 import ShippingAddressBlock from "@/features/Order/ShippingAddressBlock";
 import StatusTimeline from "@/features/Order/StatusTimeline";
 import { formatDateTime, localized } from "@/features/Order/format";
@@ -218,15 +219,18 @@ const GuestOrderDetail = ({ id }: { id: string }) => {
           </Stack>
 
           <OrderLines
-            lines={order.items.map((item, i) => ({ key: String(i), ...item }))}
+            lines={order.items.map((item, i) => ({ key: String(i), ...item, box: withBoxes(item) }))}
             subtotal={order.subtotal}
             discount={order.discount}
+            offerDiscount={order.offerDiscount}
             couponCode={order.coupon?.code}
             shippingFee={order.shippingFee}
             total={order.total}
             currency={currency}
           />
         </Paper>
+
+        <OrderExchanges exchanges={order.exchanges} />
 
         <Stack direction={{ xs: "column", sm: "row" }} spacing={3}>
           <Paper variant="outlined" sx={{ p: 3, borderRadius: 3, flex: 1 }}>

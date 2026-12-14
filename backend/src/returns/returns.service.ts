@@ -1,3 +1,4 @@
+import { splitBox } from '../offers/offer-pricing';
 import {
   BadRequestException,
   ConflictException,
@@ -46,6 +47,8 @@ export interface ReturnableLine {
   purchased: number;
   /** Purchased minus what other open or finished returns already cover. */
   returnable: number;
+  /** Set on a box's items: they can only be returned together. */
+  offer?: { instance: string; name: Order['items'][number]['name'] };
 }
 
 @Injectable()
@@ -282,6 +285,15 @@ export class ReturnsService {
     const wanted = new Map<number, number>();
     for (const item of dto.items) wanted.set(item.lineIndex, (wanted.get(item.lineIndex) ?? 0) + item.quantity);
 
+    // A box was sold as one: it comes back as one, every item in full.
+    const asked = [...wanted].map(([lineIndex, quantity]) => ({ lineIndex, quantity }));
+    if (splitBox(order.items, asked, (i) => lines[i]?.returnable ?? 0)) {
+      throw new BadRequestException({
+        message: 'Items bought in a box can only be returned together: every item of the box, in full.',
+        code: 'offer_split',
+      });
+    }
+
     const items: ReturnItem[] = [];
     for (const [lineIndex, quantity] of wanted) {
       const line = lines[lineIndex];
@@ -371,6 +383,7 @@ export class ReturnsService {
       unitPrice: item.unitPrice,
       purchased: item.quantity,
       returnable: Math.max(0, item.quantity - (taken.get(lineIndex) ?? 0)),
+      offer: item.offer ? { instance: item.offer.instance, name: item.offer.name } : undefined,
     }));
   }
 

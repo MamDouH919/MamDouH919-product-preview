@@ -27,7 +27,7 @@ import { updateOrderStatus } from "@/backend-api/orders/mutations";
 import { NEXT_STATUSES, OrderStatus } from "@/backend-api/orders/types";
 import { useCurrency } from "@/Hooks/useCurrency";
 import OrderStatusChip from "@/features/Order/OrderStatusChip";
-import OrderLines from "@/features/Order/OrderLines";
+import OrderLines, { withBoxes } from "@/features/Order/OrderLines";
 import ShippingAddressBlock from "@/features/Order/ShippingAddressBlock";
 import StatusTimeline from "@/features/Order/StatusTimeline";
 import { formatDateTime, formatMoney, localized } from "@/features/Order/format";
@@ -45,6 +45,8 @@ import RefundRequestDialog from "@/features/Refund/RefundRequestDialog";
 import { REFUNDS_QUERY_KEY } from "@/backend-api/refunds/hooks";
 import { ORDER_FINANCE_QUERY_KEY } from "@/backend-api/finance/hooks";
 import { useStoreModules } from "@/Hooks/useStoreModules";
+import ExchangeDialog from "@/features/Order/ExchangeDialog";
+import SwapHoriz from "@mui/icons-material/SwapHoriz";
 
 const AdminOrderPage = ({ params }: { params: Promise<{ id: string }> }) => {
   const { id } = use(params);
@@ -58,6 +60,7 @@ const AdminOrderPage = ({ params }: { params: Promise<{ id: string }> }) => {
   const keepsBooks = has("finance");
 
   const [target, setTarget] = useState<OrderStatus | null>(null);
+  const [exchanging, setExchanging] = useState(false);
   const [note, setNote] = useState("");
 
   const { data: order, isLoading } = useOrderByIdQuery(id);
@@ -128,6 +131,8 @@ const AdminOrderPage = ({ params }: { params: Promise<{ id: string }> }) => {
   const next = NEXT_STATUSES[order.status];
   const lines = returnableLines(order, returns ?? []);
   const canReturn = order.status === "delivered" && lines.some((l) => l.returnable > 0);
+  // Before it ships, or once it's delivered — never while it's with the courier.
+  const canExchange = ["pending", "confirmed", "delivered"].includes(order.status);
   // Opened in a new tab: the print page has no dashboard chrome, so only the document prints.
   const printLink = (doc: string) => `/${lang}/admin-print/orders/${order._id}?doc=${doc}`;
 
@@ -158,9 +163,10 @@ const AdminOrderPage = ({ params }: { params: Promise<{ id: string }> }) => {
             </Stack>
 
             <OrderLines
-              lines={order.items.map((item, i) => ({ key: String(i), ...item }))}
+              lines={order.items.map((item, i) => ({ key: String(i), ...item, box: withBoxes(item) }))}
               subtotal={order.subtotal}
               discount={order.discount}
+              offerDiscount={order.offerDiscount}
               couponCode={order.coupon?.code}
               shippingFee={order.shippingFee}
               total={order.total}
@@ -177,6 +183,37 @@ const AdminOrderPage = ({ params }: { params: Promise<{ id: string }> }) => {
               </Stack>
             )}
           </Paper>
+
+          {(canExchange || !!order.exchanges?.length) && (
+            <Paper variant="outlined" sx={{ p: 3, borderRadius: 2 }}>
+              <Stack direction="row" justifyContent="space-between" alignItems="center" mb={order.exchanges?.length ? 2 : 0}>
+                <Typography variant="subtitle1" fontWeight={700}>
+                  {t("exchange.history")}
+                </Typography>
+                {canExchange && (
+                  <Button size="small" variant="outlined" startIcon={<SwapHoriz />} onClick={() => setExchanging(true)}>
+                    {t("exchange.title")}
+                  </Button>
+                )}
+              </Stack>
+              <Stack spacing={1.5} divider={<Divider flexItem />}>
+                {(order.exchanges ?? []).map((x) => (
+                  <Stack key={x._id} spacing={0.25}>
+                    <Typography variant="body2">
+                      {x.quantity}× {localized(x.from.name, lang)}
+                      {x.from.variantLabel ? ` · ${x.from.variantLabel}` : ""} ← {localized(x.to.name, lang)}
+                      {x.to.variantLabel ? ` · ${x.to.variantLabel}` : ""}
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      {formatDateTime(x.at, lang)} · {x.restocked ? t("exchange.restocked") : t("exchange.writtenOff")}
+                      {x.note ? ` · ${x.note}` : ""}
+                    </Typography>
+                  </Stack>
+                ))}
+              </Stack>
+            </Paper>
+          )}
+          {exchanging && <ExchangeDialog order={order} onClose={() => setExchanging(false)} />}
 
           {next.length > 0 && (
             <Paper variant="outlined" sx={{ p: 3, borderRadius: 2 }}>

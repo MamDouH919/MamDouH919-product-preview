@@ -21,7 +21,11 @@ import { safeTimeZone, zonedDayRange } from '../common/helpers/time-zone';
 import { JournalService } from '../finance/journal.service';
 import { PaymentsService } from '../finance/payments.service';
 import { ACCOUNT } from '../finance/accounts';
-import { orderAmounts, outstandingOf, paymentStatusFor, priceOrder, priceToMinor, toMajor } from '../finance/order-money';
+import { orderAmounts, outstandingOf, paymentStatusFor, priceOrderShares, priceToMinor, toMajor } from '../finance/order-money';
+import { allocate } from '../common/money/money';
+import { OffersService, rulesOf } from '../offers/offers.service';
+import { OfferIssue, priceBox } from '../offers/offer-pricing';
+import { Offer } from '../offers/schemas/offer.schema';
 import * as bcrypt from 'bcrypt';
 import { nanoid } from 'nanoid';
 import { Order, OrderItem } from './schemas/order.schema';
@@ -84,14 +88,47 @@ export interface QuoteLine {
   /** Of `quantity`, how many would be pre-ordered. */
   preorderQuantity: number;
   issue?: QuoteIssue;
+  /** Set on the items of a box. */
+  offerId?: string;
+  offerInstance?: string;
+  offerSlot?: number;
+}
+
+/** A box in the basket, priced. Its items are the lines with the same `instance`. */
+export interface QuoteBox {
+  instance: string;
+  offerId: string;
+  name?: LocalizedField;
+  slug?: string;
+  pricingType?: string;
+  value?: number;
+  /** The items at their own prices, the extra for pricier items, and what the box comes to. */
+  base: number;
+  surcharge: number;
+  price: number;
+  discount: number;
+  baseMinor: number;
+  surchargeMinor: number;
+  priceMinor: number;
+  discountMinor: number;
+  allowCoupons: boolean;
+  issue?: OfferIssue;
 }
 
 export interface Quote {
   items: QuoteLine[];
+  boxes: QuoteBox[];
   subtotal: number;
+  /** Everything taken off: the boxes' discounts and the coupon's. */
   discount: number;
+  /** Of `discount`, what the boxes took off. */
+  offerDiscount: number;
+  /** Of `discount`, what the coupon took off. */
+  couponDiscount: number;
   subtotalMinor: number;
   discountMinor: number;
+  offerDiscountMinor: number;
+  couponDiscountMinor: number;
   shippingFeeMinor: number;
   totalMinor: number;
   /** The coupon that was applied, when one was asked for and it applies. */
@@ -134,13 +171,38 @@ type PlaceOrderInput = Pick<
   'items' | 'couponCode' | 'paymentMethod' | 'notes' | 'locale'
 >;
 
-/** A priced line plus what placing it will do to stock. */
+/** A priced line plus what placing it will do to stock, and what a box's slot rules look at. */
 interface ResolvedLine extends QuoteLine {
   tracksStock: boolean;
+  categoryId?: string;
+  subCategoryId?: string;
+}
+
+/** The boxes priced and every line's share of their discounts. */
+interface PricedBoxes {
+  boxes: (QuoteBox & { offer?: Offer })[];
+  /** Per line: its share of its box's discount (0 off a box). */
+  offerShares: number[];
+  /** Per line: what a coupon may take a share of (0 for a box that refuses coupons). */
+  couponWeights: number[];
+}
+
+/** Lines priced with both discounts split across them. */
+interface PricedBasket extends PricedBoxes {
+  couponShares: number[];
+  offerDiscountMinor: number;
+  couponDiscountMinor: number;
 }
 
 /** An order as the client gets it back from checkout; online orders carry where to pay. */
 export type OrderWithPayment = Order | (Record<string, unknown> & { paymentUrl?: string; paymentFailed?: boolean });
+
+/**
+ * Staff-only fields left out of what a customer sees of their order: who did
+ * what, and for exchanges the internal note and whether the old unit was
+ * restocked or written off.
+ */
+const CUSTOMER_HIDDEN = '-statusHistory.by -exchanges.by -exchanges.note -exchanges.restocked';
 
 const ORDER_COUNTER = 'order';
 /** Order numbers start here so the first order isn't "#1". */
@@ -166,6 +228,7 @@ export class OrdersService {
     private readonly notifications: OrderNotificationsService,
     private readonly onlinePayments: OnlinePaymentsService,
     private readonly tenants: TenantConnectionService,
+    private readonly offersService: OffersService,
     @Inject(STORE_MODULES) private readonly modules: readonly StoreModule[],
     @Optional() @Inject(STORE_INFO) private readonly storeInfo: StoreInfo = {},
   ) {}
@@ -194,28 +257,36 @@ export class OrdersService {
     const shippingFeeMinor = delivery ? priceToMinor(delivery.price) : 0;
 
     const subtotalMinor = lines.reduce((sum, line) => sum + line.lineTotalMinor, 0);
-    const valid = lines.every((line) => !line.issue);
+    const boxes = await this.priceBoxes(lines);
+    const valid = lines.every((line) => !line.issue) && boxes.boxes.every((box) => !box.issue);
 
-    let discountMinor = 0;
+    let couponDiscountMinor = 0;
     let coupon: Quote['coupon'];
     let couponError: Quote['couponError'];
     if (couponCode?.trim()) {
-      const check = await this.couponsService.check(couponCode, subtotalMinor);
+      const check = await this.couponsService.check(couponCode, this.couponBase(boxes));
       if (check.ok) {
-        discountMinor = check.discountMinor;
+        couponDiscountMinor = check.discountMinor;
         coupon = { code: check.coupon.code, type: check.coupon.type, value: check.coupon.value };
       } else {
         couponError = { code: check.error, minSubtotal: check.minSubtotal };
       }
     }
+    const offerDiscountMinor = boxes.offerShares.reduce((a, b) => a + b, 0);
+    const discountMinor = offerDiscountMinor + couponDiscountMinor;
 
     const totalMinor = subtotalMinor - discountMinor + shippingFeeMinor;
     return {
-      items: lines.map(({ tracksStock, ...line }) => line),
+      items: lines.map(({ tracksStock, categoryId, subCategoryId, ...line }) => line),
+      boxes: boxes.boxes.map(({ offer, ...box }) => box),
       subtotal: toMajor(subtotalMinor),
       discount: toMajor(discountMinor),
+      offerDiscount: toMajor(offerDiscountMinor),
+      couponDiscount: toMajor(couponDiscountMinor),
       subtotalMinor,
       discountMinor,
+      offerDiscountMinor,
+      couponDiscountMinor,
       shippingFeeMinor,
       totalMinor,
       coupon,
@@ -482,7 +553,7 @@ export class OrdersService {
     if (!Types.ObjectId.isValid(orderId) || !token) throw new NotFoundException('Order not found');
     const order = await this.orderModel
       .findOne({ _id: orderId, guestToken: token })
-      .select('-statusHistory.by')
+      .select(CUSTOMER_HIDDEN)
       .exec();
     if (!order) throw new NotFoundException('Order not found');
     return order;
@@ -511,7 +582,16 @@ export class OrdersService {
     if (problems.length) {
       throw new BadRequestException({
         message: 'Some items in your cart can no longer be ordered as they are.',
-        issues: problems.map(({ tracksStock, ...line }) => line),
+        issues: problems.map(({ tracksStock, categoryId, subCategoryId, ...line }) => line),
+      });
+    }
+    const priced = await this.priceBoxes(lines);
+    const badBoxes = priced.boxes.filter((box) => box.issue);
+    if (badBoxes.length) {
+      throw new BadRequestException({
+        message: 'A box in your cart can no longer be ordered as it is. Please review it and try again.',
+        code: 'offer_invalid',
+        boxes: badBoxes.map(({ offer, ...box }) => box),
       });
     }
 
@@ -533,16 +613,33 @@ export class OrdersService {
       // Checked again here with the customer, so per-customer limits apply.
       let applied: Extract<Awaited<ReturnType<CouponsService['check']>>, { ok: true }> | undefined;
       if (dto.couponCode?.trim()) {
-        const check = await this.couponsService.check(dto.couponCode, subtotalMinor, customerId, session);
+        const check = await this.couponsService.check(dto.couponCode, this.couponBase(priced), customerId, session);
         if (!check.ok) this.rejectCoupon(check.error, check.minSubtotal);
         applied = check;
       }
 
-      const amounts = priceOrder(
-        lines.map((line) => ({ unitPriceMinor: line.unitPriceMinor!, quantity: line.quantity })),
-        applied?.discountMinor ?? 0,
+      const basket = this.splitCoupon(priced, applied?.discountMinor ?? 0);
+      const amounts = priceOrderShares(
+        lines.map((line, i) => ({
+          unitPriceMinor: line.unitPriceMinor!,
+          quantity: line.quantity,
+          discountMinor: basket.offerShares[i] + basket.couponShares[i],
+        })),
         shippingFeeMinor,
       );
+
+      // Each offer's limit counts boxes; the conditional write decides a race for the last one.
+      const boxesPerOffer = new Map<string, number>();
+      for (const box of priced.boxes) boxesPerOffer.set(box.offerId, (boxesPerOffer.get(box.offerId) ?? 0) + 1);
+      for (const [offerId, count] of boxesPerOffer) {
+        if (!(await this.offersService.claim(new Types.ObjectId(offerId), count, session))) {
+          throw new ConflictException({
+            message: 'An offer in your cart has just sold out.',
+            code: 'offer_sold_out',
+          });
+        }
+      }
+      const boxByInstance = new Map(priced.boxes.map((box) => [box.instance, box]));
       const orderNumber = await this.nextOrderNumber(session);
 
       const [created] = await this.orderModel.create(
@@ -564,6 +661,17 @@ export class OrdersService {
               unitPriceMinor: amounts.lines[i].unitPriceMinor,
               lineTotalMinor: amounts.lines[i].lineTotalMinor,
               discountMinor: amounts.lines[i].discountMinor,
+              ...(line.offerInstance && boxByInstance.has(line.offerInstance)
+                ? {
+                    offer: {
+                      id: new Types.ObjectId(line.offerId!),
+                      instance: line.offerInstance,
+                      slot: line.offerSlot ?? 0,
+                      name: boxByInstance.get(line.offerInstance)!.name!,
+                    },
+                    offerDiscountMinor: basket.offerShares[i],
+                  }
+                : {}),
               refundedQty: 0,
               refundedMinor: 0,
               costEstimated: false,
@@ -593,6 +701,19 @@ export class OrdersService {
                   value: applied.coupon.value,
                 }
               : undefined,
+            offers: priced.boxes.map((box) => ({
+              id: new Types.ObjectId(box.offerId),
+              instance: box.instance,
+              name: box.name!,
+              slug: box.slug,
+              pricingType: box.pricingType!,
+              value: box.value!,
+              baseMinor: box.baseMinor,
+              priceMinor: box.priceMinor,
+              discountMinor: box.discountMinor,
+            })),
+            offerDiscount: toMajor(basket.offerDiscountMinor),
+            offerDiscountMinor: basket.offerDiscountMinor,
             shippingFee: toMajor(amounts.shippingFeeMinor),
             total: toMajor(amounts.totalMinor),
             subtotalMinor: amounts.subtotalMinor,
@@ -623,18 +744,24 @@ export class OrdersService {
 
       // The availability check in `resolveLines` can be beaten by a concurrent
       // checkout; the conditional stock writes here are the real guard.
-      const sales: AdjustStockDto[] = lines
-        .filter((line) => line.tracksStock)
-        .map((line) => ({
-          productId: line.productId,
-          variantId: line.variantId,
-          type: MovementType.SALE,
-          quantity: line.quantity,
-          reference: this.reference(orderNumber),
-        }));
-      let movements: Awaited<ReturnType<InventoryService['adjustMany']>>;
+      // One write per tracked line, in line order (markPreorders and reserveCost
+      // pair them up by position). A box's items are never sold ahead of stock.
+      const movements: Awaited<ReturnType<InventoryService['adjustMany']>> = [];
       try {
-        movements = await this.inventoryService.adjustMany(sales, undefined, session, { preorder: preorderEnabled });
+        for (const line of lines.filter((l) => l.tracksStock)) {
+          const sale: AdjustStockDto = {
+            productId: line.productId,
+            variantId: line.variantId,
+            type: MovementType.SALE,
+            quantity: line.quantity,
+            reference: this.reference(orderNumber),
+          };
+          movements.push(
+            ...(await this.inventoryService.adjustMany([sale], undefined, session, {
+              preorder: preorderEnabled && !line.offerInstance,
+            })),
+          );
+        }
       } catch (error) {
         // The inventory message quotes the stock it read before losing the race
         // ("2 available, 2 requested"), which reads as nonsense to a shopper.
@@ -840,6 +967,10 @@ export class OrdersService {
         await this.restock(updated, change.by, session);
         // A cancelled order no longer counts against the coupon's limits.
         if (updated.coupon) await this.couponsService.release(updated.coupon, updated.customer, session);
+        // Its boxes no longer count against their offers' limits.
+        const boxes = new Map<string, number>();
+        for (const box of updated.offers ?? []) boxes.set(String(box.id), (boxes.get(String(box.id)) ?? 0) + 1);
+        for (const [offerId, count] of boxes) await this.offersService.release(new Types.ObjectId(offerId), count, session);
         // What the customer paid online is to go back to them (below, once this has committed).
         await this.payments.markGatewayRefundsPending(updated._id as Types.ObjectId, session);
       }
@@ -1069,7 +1200,7 @@ export class OrdersService {
 
     const order = await this.orderModel
       .findOne({ _id: orderId, customer: new Types.ObjectId(customerId) })
-      .select('-statusHistory.by')
+      .select(CUSTOMER_HIDDEN)
       .exec();
     if (!order) throw new NotFoundException('Order not found');
     return order;
@@ -1162,10 +1293,112 @@ export class OrdersService {
    * stops it being bought. Repeated product/variant pairs are merged first, so
    * the stock check sees the true total asked for.
    */
+  /**
+   * Prices every box in the basket against its offer as it is now, and splits
+   * each box's discount across the box's own lines by value. A box that
+   * breaks its offer's rules is priced at its items' own prices and flagged.
+   */
+  private async priceBoxes(lines: ResolvedLine[]): Promise<PricedBoxes> {
+    const offerShares = lines.map(() => 0);
+    const couponWeights = lines.map((line) => line.lineTotalMinor);
+    const groups = new Map<string, number[]>();
+    lines.forEach((line, i) => {
+      if (!line.offerInstance) return;
+      groups.set(line.offerInstance, [...(groups.get(line.offerInstance) ?? []), i]);
+    });
+    if (!groups.size) return { boxes: [], offerShares, couponWeights };
+
+    const offers = await this.offersService.findMany([...new Set(lines.map((l) => l.offerId).filter((x): x is string => !!x))]);
+    const boxes: PricedBoxes['boxes'] = [];
+    for (const [instance, indexes] of groups) {
+      const group = indexes.map((i) => lines[i]);
+      const offerId = group[0].offerId!;
+      const offer = offers.get(offerId);
+      const box = offer
+        ? priceBox(
+            rulesOf(offer),
+            group.map((l) => ({
+              productId: l.productId,
+              variantId: l.variantId,
+              categoryId: l.categoryId,
+              subCategoryId: l.subCategoryId,
+              slot: l.offerSlot ?? 0,
+              quantity: l.quantity,
+              unitPriceMinor: l.unitPriceMinor ?? 0,
+            })),
+          )
+        : undefined;
+      const baseMinor = group.reduce((sum, l) => sum + l.lineTotalMinor, 0);
+      // One box, one offer: items claiming another offer's box don't belong.
+      const issue: OfferIssue | undefined = !box
+        ? 'offer_unavailable'
+        : group.some((l) => l.offerId !== offerId)
+          ? 'offer_item_not_allowed'
+          : box.issue;
+      // A flagged box can't be checked out, so it isn't discounted either.
+      const discountMinor = issue || !box ? 0 : box.discountMinor;
+      if (discountMinor > 0) {
+        allocate(discountMinor, group.map((l) => l.lineTotalMinor)).forEach((share, k) => {
+          offerShares[indexes[k]] = share;
+        });
+      }
+      for (const i of indexes) {
+        couponWeights[i] = offer?.allowCoupons ? lines[i].lineTotalMinor - offerShares[i] : 0;
+      }
+      const priceMinor = baseMinor - discountMinor;
+      boxes.push({
+        instance,
+        offerId,
+        offer,
+        name: offer?.name,
+        slug: offer?.slug,
+        pricingType: offer?.pricingType,
+        value: offer?.value,
+        base: toMajor(baseMinor),
+        surcharge: toMajor(box?.surchargeMinor ?? 0),
+        price: toMajor(priceMinor),
+        discount: toMajor(discountMinor),
+        baseMinor,
+        surchargeMinor: box?.surchargeMinor ?? 0,
+        priceMinor,
+        discountMinor,
+        allowCoupons: !!offer?.allowCoupons,
+        issue,
+      });
+    }
+    return { boxes, offerShares, couponWeights };
+  }
+
+  /** What a coupon is worked out on: loose items, plus boxes that allow coupons at their box price. */
+  private couponBase(priced: PricedBoxes): number {
+    return priced.couponWeights.reduce((a, b) => a + b, 0);
+  }
+
+  /** The coupon's discount split across the lines it applies to, by what they cost after any box discount. */
+  private splitCoupon(priced: PricedBoxes, couponDiscountMinor: number): PricedBasket {
+    const base = this.couponBase(priced);
+    const couponShares =
+      couponDiscountMinor > 0 && base > 0
+        ? allocate(Math.min(couponDiscountMinor, base), priced.couponWeights)
+        : priced.couponWeights.map(() => 0);
+    return {
+      ...priced,
+      couponShares,
+      offerDiscountMinor: priced.offerShares.reduce((a, b) => a + b, 0),
+      couponDiscountMinor: couponShares.reduce((a, b) => a + b, 0),
+    };
+  }
+
   private async resolveLines(items: OrderItemInputDto[]): Promise<ResolvedLine[]> {
     const merged = new Map<string, OrderItemInputDto>();
-    for (const item of items) {
-      const key = `${item.productId}:${item.variantId ?? ''}`;
+    for (const raw of items) {
+      // A box item needs both its offer and its box; half of that is a loose item.
+      const item =
+        raw.offerId && raw.offerInstance
+          ? raw
+          : { productId: raw.productId, variantId: raw.variantId, quantity: raw.quantity };
+      // Items of a box stay apart from loose ones and from other boxes.
+      const key = `${item.productId}:${item.variantId ?? ''}:${item.offerInstance ?? ''}:${item.offerSlot ?? ''}`;
       const existing = merged.get(key);
       if (existing) existing.quantity += item.quantity;
       else merged.set(key, { ...item });
@@ -1189,6 +1422,9 @@ export class OrdersService {
         preorderAvailable: 0,
         preorderQuantity: 0,
         tracksStock: false,
+        ...(item.offerInstance
+          ? { offerId: item.offerId, offerInstance: item.offerInstance, offerSlot: item.offerSlot ?? 0 }
+          : {}),
       };
 
       const product = byId.get(item.productId);
@@ -1219,7 +1455,8 @@ export class OrdersService {
       const limited = tracksStock && !product.allowBackorder;
       const stockSource = variant ?? product;
       const available = limited ? Math.max(stockSource.stock ?? 0, 0) : null;
-      const preorderAvailable = limited && preorderEnabled ? preorderUnits(stockSource) : 0;
+      // A box's items come off the shelf now, never as a pre-order.
+      const preorderAvailable = limited && preorderEnabled && !item.offerInstance ? preorderUnits(stockSource) : 0;
       const preorderQuantity = available !== null ? Math.min(Math.max(item.quantity - available, 0), preorderAvailable) : 0;
 
       const line: ResolvedLine = {
@@ -1237,6 +1474,8 @@ export class OrdersService {
         preorderAvailable,
         preorderQuantity,
         tracksStock,
+        categoryId: product.category ? String(product.category) : undefined,
+        subCategoryId: product.subCategory ? String(product.subCategory) : undefined,
       };
 
       if (unitPriceMinor === undefined) return { ...line, issue: 'no_price' };

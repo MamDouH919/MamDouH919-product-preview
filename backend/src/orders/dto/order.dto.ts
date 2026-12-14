@@ -4,6 +4,7 @@ import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
+  IsBoolean,
   IsEmail,
   IsEnum,
   IsIn,
@@ -12,10 +13,12 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  Matches,
   Max,
   MaxLength,
   Min,
   MinLength,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 import { OrderStatus, PaymentMethod } from '../enums/order-status.enum';
@@ -39,6 +42,27 @@ export class OrderItemInputDto {
   @Min(1)
   @Max(999)
   quantity!: number;
+
+  @ApiProperty({ required: false, description: 'The offer (box) this item was picked into' })
+  @IsOptional()
+  @IsMongoId()
+  offerId?: string;
+
+  @ApiProperty({
+    required: false,
+    description: 'Client-made id shared by the items of one box, so two of the same box stay apart',
+  })
+  @ValidateIf((o) => !!o.offerId)
+  @IsString()
+  @Matches(/^[A-Za-z0-9_-]{6,64}$/)
+  offerInstance?: string;
+
+  @ApiProperty({ required: false, description: "Index of the box's slot the item fills" })
+  @ValidateIf((o) => !!o.offerId)
+  @IsInt()
+  @Min(0)
+  @Max(20)
+  offerSlot?: number;
 }
 
 export class QuoteOrderDto {
@@ -282,4 +306,38 @@ export class QueryOrdersDto {
   @Min(1)
   @Max(100)
   limit?: number;
+}
+
+/** Swapping units of an order line for another item at the same price. */
+export class ExchangeItemDto {
+  @ApiProperty({ description: 'Index of the line in the order' })
+  @IsInt()
+  @Min(0)
+  lineIndex!: number;
+
+  @ApiProperty({ minimum: 1, description: 'Units of the line to swap; defaults to all of them' })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(999)
+  quantity?: number;
+
+  @ApiProperty({ description: 'The replacement product' })
+  @IsMongoId()
+  productId!: string;
+
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsMongoId()
+  variantId?: string;
+
+  @ApiProperty({ description: 'Put the replaced units back on the shelf; false when they are faulty' })
+  @IsBoolean()
+  restock!: boolean;
+
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  note?: string;
 }

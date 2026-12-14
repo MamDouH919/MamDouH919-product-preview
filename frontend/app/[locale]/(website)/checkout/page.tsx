@@ -23,7 +23,7 @@ import {
 import Add from "@mui/icons-material/Add";
 import LocalShippingOutlined from "@mui/icons-material/LocalShippingOutlined";
 import { useAppDispatch, useAppSelector } from "@/Store/store";
-import { clearCart, setCouponCode } from "@/Store/slices/cart";
+import { cartInputs, clearCart, setCouponCode } from "@/Store/slices/cart";
 import { useCustomerAddressesQuery } from "@/backend-api/customers/hooks";
 import { Address } from "@/backend-api/customers/types";
 import { DELIVERY_AREAS_QUERY_KEY } from "@/backend-api/price-list/hooks";
@@ -33,7 +33,7 @@ import { placeGuestOrder, placeOrder } from "@/backend-api/orders/mutations";
 import { CreateGuestOrderPayload, Order, PaymentMethod } from "@/backend-api/orders/types";
 import { useCurrency } from "@/Hooks/useCurrency";
 import AddressFormDialog from "@/features/Customer/AddressFormDialog";
-import OrderLines from "@/features/Order/OrderLines";
+import OrderLines, { withBoxes } from "@/features/Order/OrderLines";
 import { formatAddress, localized } from "@/features/Order/format";
 import GuestDetails, { EMPTY_GUEST_DETAILS, GuestDetailsValues } from "@/features/Checkout/GuestDetails";
 import { useOnlinePaymentAvailableQuery } from "@/backend-api/payments/hooks";
@@ -48,7 +48,8 @@ const CheckoutPage = () => {
   const fallbackCurrency = useCurrency();
 
   const { isLoggedIn, isInitialized } = useAppSelector((state) => state.customer);
-  const { items, couponCode, hydrated } = useAppSelector((state) => state.cart);
+  const { items, boxes, couponCode, hydrated } = useAppSelector((state) => state.cart);
+  const empty = items.length === 0 && boxes.length === 0;
 
   const [pickedAddressId, setAddressId] = useState<string>("");
   const [notes, setNotes] = useState("");
@@ -63,17 +64,14 @@ const CheckoutPage = () => {
   // shopper back to /cart on the way to their confirmation page.
   const placed = useRef(false);
 
-  const inputs = useMemo(
-    () => items.map(({ productId, variantId, quantity }) => ({ productId, variantId, quantity })),
-    [items]
-  );
+  const inputs = useMemo(() => cartInputs(items, boxes), [items, boxes]);
   const { data: addresses, isLoading: addressesLoading } = useCustomerAddressesQuery();
   const guestForm = useForm<GuestDetailsValues>({ defaultValues: EMPTY_GUEST_DETAILS });
   const guestSubZoneId = useWatch({ control: guestForm.control, name: "subZoneId" });
 
   useEffect(() => {
-    if (hydrated && items.length === 0 && !placed.current) router.replace(`/${lang}/cart`);
-  }, [hydrated, items.length, lang, router]);
+    if (hydrated && empty && !placed.current) router.replace(`/${lang}/cart`);
+  }, [hydrated, empty, lang, router]);
 
   // The shopper's pick while it still exists, otherwise the default address.
   const addressId = addresses?.some((a) => a._id === pickedAddressId)
@@ -119,7 +117,8 @@ const CheckoutPage = () => {
       }
       // Stock or prices moved under the shopper — re-price and send them to
       // the cart, where each problem line is explained.
-      if (data?.issues || error?.response?.status === 409) {
+      // A box broke its offer's rules or sold out — the cart explains which.
+      if (data?.issues || data?.code === "offer_invalid" || data?.code === "offer_sold_out" || error?.response?.status === 409) {
         queryClient.invalidateQueries({ queryKey: [QUOTE_QUERY_KEY] });
         toast.error(data?.message ?? t("cartHasIssues"));
         router.push(`/${lang}/cart`);
@@ -189,7 +188,7 @@ const CheckoutPage = () => {
     });
   };
 
-  if (!isInitialized || !hydrated || items.length === 0) {
+  if (!isInitialized || !hydrated || empty) {
     return (
       <Stack alignItems="center" justifyContent="center" minHeight="50vh">
         <CircularProgress />
@@ -375,11 +374,13 @@ const CheckoutPage = () => {
             <Stack spacing={2}>
               <OrderLines
                 lines={quote.items.map((line) => ({
-                  key: `${line.productId}:${line.variantId ?? ""}`,
+                  key: `${line.productId}:${line.variantId ?? ""}:${line.offerInstance ?? ""}:${line.offerSlot ?? ""}`,
                   ...line,
+                  box: withBoxes(line, new Map(quote.boxes.map((b) => [b.instance, b.name]))),
                 }))}
                 subtotal={quote.subtotal}
                 discount={quote.discount}
+                offerDiscount={quote.offerDiscount}
                 couponCode={quote.coupon?.code}
                 shippingFee={quote.shippingFee}
                 shippingPending={quote.delivery === "pending"}

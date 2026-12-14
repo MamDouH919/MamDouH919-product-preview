@@ -20,6 +20,7 @@ import { Order, OrderSchema } from '../../orders/schemas/order.schema';
 import { Counter, CounterSchema } from '../../orders/schemas/counter.schema';
 import { Coupon, CouponSchema } from '../../coupons/schemas/coupon.schema';
 import { CouponUsage, CouponUsageSchema } from '../../coupons/schemas/coupon-usage.schema';
+import { Offer, OfferSchema } from '../../offers/schemas/offer.schema';
 import { JournalEntry, JournalEntrySchema } from '../../finance/schemas/journal-entry.schema';
 import { Payment, PaymentSchema } from '../../finance/schemas/payment.schema';
 import { LedgerAccount, LedgerAccountSchema } from '../../finance/schemas/ledger-account.schema';
@@ -79,6 +80,7 @@ export const tenantSchemas: { name: string; schema: Schema }[] = [
   { name: Counter.name, schema: CounterSchema },
   { name: Coupon.name, schema: CouponSchema },
   { name: CouponUsage.name, schema: CouponUsageSchema },
+  { name: Offer.name, schema: OfferSchema },
   { name: JournalEntry.name, schema: JournalEntrySchema },
   { name: Payment.name, schema: PaymentSchema },
   { name: LedgerAccount.name, schema: LedgerAccountSchema },

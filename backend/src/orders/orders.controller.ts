@@ -13,6 +13,7 @@ import {
 // `import type` — used bare in decorated signatures (see customer-auth.controller).
 import type { Request, Response } from 'express';
 import { Throttle } from '@nestjs/throttler';
+import { OrderExchangeService } from './order-exchange.service';
 import { OrdersService } from './orders.service';
 import {
   CancelOrderDto,
@@ -25,6 +26,7 @@ import {
   QueryOrdersDto,
   QuoteOrderDto,
   UpdateOrderStatusDto,
+  ExchangeItemDto,
 } from './dto/order.dto';
 import { CustomerAuthGuard } from '../guards/customer-auth.guard';
 import { AuthenticationGuard } from '../guards/authentication.guard';
@@ -173,7 +175,10 @@ export class CustomerOrdersController {
 @Controller('orders')
 @UseGuards(AuthenticationGuard, AuthorizationGuard)
 export class OrdersController {
-  constructor(private readonly ordersService: OrdersService) {}
+  constructor(
+    private readonly ordersService: OrdersService,
+    private readonly exchanges: OrderExchangeService,
+  ) {}
 
   @Permissions([{ resource: Resource.ORDERS, actions: [Action.READ] }])
   @Get()
@@ -198,6 +203,13 @@ export class OrdersController {
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.ordersService.findOne(id);
+  }
+
+  /** Swaps units of a line for another item at the same price — a faulty piece replaced. */
+  @Permissions([{ resource: Resource.ORDERS, actions: [Action.UPDATE] }])
+  @Post(':id/exchange')
+  exchange(@Param('id') id: string, @Body() dto: ExchangeItemDto, @Req() req: Request & { userId?: string }) {
+    return this.exchanges.exchange(id, dto, req.userId);
   }
 
   @Permissions([{ resource: Resource.ORDERS, actions: [Action.UPDATE] }])

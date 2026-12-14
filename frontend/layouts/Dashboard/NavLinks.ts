@@ -49,6 +49,7 @@ export const useLinksList = () => {
                 // Stores with the books have the finance pages; this is the plain version for those without.
                 { primary: t("cashFlow"), pathname: "/admin/cash-flow" },
                 { primary: t("coupons"), pathname: "/admin/coupons" },
+                { primary: t("offers.title"), pathname: "/admin/offers" },
             ],
         },
         {

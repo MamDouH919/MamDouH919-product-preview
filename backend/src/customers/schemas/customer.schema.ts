@@ -76,6 +76,30 @@ export class SavedCartItem {
 
 export const SavedCartItemSchema = SchemaFactory.createForClass(SavedCartItem);
 
+/** An item of a saved box, and the slot of the box it fills. */
+@Schema({ _id: false })
+export class SavedBoxItem extends SavedCartItem {
+  @Prop({ required: true, min: 0 })
+  slot!: number;
+}
+
+export const SavedBoxItemSchema = SchemaFactory.createForClass(SavedBoxItem);
+
+/** A box in a saved basket: the offer and what was picked into it. */
+@Schema({ _id: false })
+export class SavedBox {
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'Offer', required: true })
+  offer!: Types.ObjectId;
+
+  @Prop({ required: true })
+  instance!: string;
+
+  @Prop({ type: [SavedBoxItemSchema], default: [] })
+  items!: SavedBoxItem[];
+}
+
+export const SavedBoxSchema = SchemaFactory.createForClass(SavedBox);
+
 /**
  * A signed-in customer's basket, mirrored from the browser so it follows them
  * across devices and so an abandoned one can be followed up by email.
@@ -84,6 +108,9 @@ export const SavedCartItemSchema = SchemaFactory.createForClass(SavedCartItem);
 export class SavedCart {
   @Prop({ type: [SavedCartItemSchema], default: [] })
   items!: SavedCartItem[];
+
+  @Prop({ type: [SavedBoxSchema], default: [] })
+  boxes!: SavedBox[];
 
   /** Storefront language when it last changed — the language a reminder is written in. */
   @Prop({ required: false })

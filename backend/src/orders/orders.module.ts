@@ -15,9 +15,13 @@ import { AuthModule } from '../auth/auth.module';
 import { InventoryModule } from '../inventory/inventory.module';
 import { CustomersModule } from '../customers/customers.module';
 import { CouponsModule } from '../coupons/coupons.module';
+import { OffersModule } from '../offers/offers.module';
 import { CustomerAuthModule } from '../customer-auth/customer-auth.module';
 import { MailModule } from '../mail/mail.module';
 import { OrderNotificationsService } from './order-notifications.service';
+import { OrderExchangeService } from './order-exchange.service';
+import { ReturnRequest, ReturnRequestSchema } from '../returns/schemas/return-request.schema';
+import { Refund, RefundSchema } from '../refunds/schemas/refund.schema';
 import { CustomerAuthGuard } from '../guards/customer-auth.guard';
 import { PriceListModule } from '../price-list/price-list.module';
 import { tenantModelProvider } from '../common/tenant/tenant-model.provider';
@@ -33,6 +37,7 @@ import { OnlineOrderExpiryScheduler } from './online-order-expiry.scheduler';
     CustomersModule,
     CustomerAuthModule,
     CouponsModule,
+    OffersModule,
     PriceListModule,
     MailModule,
     FinanceModule,
@@ -49,6 +54,7 @@ import { OnlineOrderExpiryScheduler } from './online-order-expiry.scheduler';
   ],
   providers: [
     OrdersService,
+    OrderExchangeService,
     OrderNotificationsService,
     CustomerAuthGuard,
     OnlineOrderExpiryWorker,
@@ -57,6 +63,9 @@ import { OnlineOrderExpiryScheduler } from './online-order-expiry.scheduler';
     tenantModelProvider(Counter.name, CounterSchema),
     tenantModelProvider(Product.name, ProductSchema),
     tenantModelProvider(Setting.name, SettingSchema),
+    // Read-only here: an exchange refuses lines being returned or refunded.
+    tenantModelProvider(ReturnRequest.name, ReturnRequestSchema),
+    tenantModelProvider(Refund.name, RefundSchema),
   ],
 })
 export class OrdersModule {}

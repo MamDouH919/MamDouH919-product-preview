@@ -67,6 +67,8 @@ export type ReturnableLine = {
   unitPrice: number;
   purchased: number;
   returnable: number;
+  /** Set on a box's items: they can only be returned together. */
+  offer?: { instance: string; name: LocalizedField };
 };
 
 /** The customer's order page: can they ask, until when, and what's already open. */
