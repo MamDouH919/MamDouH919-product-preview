@@ -76,6 +76,15 @@ export class OfferSurcharge {
 
 export const OfferSurchargeSchema = SchemaFactory.createForClass(OfferSurcharge);
 
+/**
+ * How a box on the home page shows: a card in the "Box deals" section, or
+ * its own banner. Never both. Stored as `banner.enabled`.
+ */
+export enum OfferHomeStyle {
+  CARD = 'card',
+  BANNER = 'banner',
+}
+
 /** Where on the home page a box's banner sits: between two of the page's sections. */
 export enum OfferBannerPlacement {
   AFTER_CATEGORIES = 'after_categories',
@@ -91,6 +100,7 @@ export enum OfferBannerPlacement {
  */
 @Schema({ _id: false })
 export class OfferBanner {
+  /** The box shows as this banner on the home page, and not as a card in "Box deals". */
   @Prop({ default: false })
   enabled!: boolean;
 
@@ -167,7 +177,7 @@ export class Offer extends Document {
   @Prop({ default: true })
   isActive!: boolean;
 
-  /** Listed in the home page's offers section. */
+  /** On the home page at all: as a card in "Box deals", or as its banner when `banner.enabled`. */
   @Prop({ default: true })
   showOnHome!: boolean;
 

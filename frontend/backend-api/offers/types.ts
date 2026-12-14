@@ -68,7 +68,11 @@ export type Offer = {
 };
 
 /** Optional limits and dates are sent as null to clear them on edit. */
-export type OfferPayload = Omit<Offer, "_id" | "image" | "usedCount" | "createdAt" | "slug" | "banner"> & { slug?: string };
+export type OfferPayload = Omit<Offer, "_id" | "image" | "usedCount" | "createdAt" | "slug" | "banner"> & {
+  slug?: string;
+  /** On the home page, a card in "Box deals" or the box's banner. */
+  homeStyle?: "card" | "banner";
+};
 
 /** An offer as the storefront lists it. */
 export type PublicOffer = {

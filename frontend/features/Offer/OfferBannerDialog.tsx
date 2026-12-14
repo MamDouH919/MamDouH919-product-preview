@@ -42,7 +42,8 @@ export default function OfferBannerDialog({ offer, onClose }: { offer: Offer; on
   const { languages, fill } = useContentLanguages();
   const banner = offer.banner;
 
-  const [enabled, setEnabled] = useState(banner?.enabled ?? true);
+  // Shown as this banner now, or not yet: opening the dialog suggests switching to it.
+  const [enabled, setEnabled] = useState(banner ? !!banner.enabled && offer.showOnHome : true);
   const [placement, setPlacement] = useState<OfferBannerPlacement>(banner?.placement ?? "after_offers");
   const [title, setTitle] = useState<LocalizedField>(banner?.title ?? offer.name ?? {});
   const [description, setDescription] = useState<LocalizedField>(banner?.description ?? offer.description ?? {});

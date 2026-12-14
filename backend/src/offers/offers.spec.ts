@@ -7,7 +7,7 @@ import { OrderStatus } from '../orders/enums/order-status.enum';
 import { CouponType } from '../coupons/schemas/coupon.schema';
 import { ReturnReason } from '../returns/schemas/return-request.schema';
 import { RefundMethod, RefundReason } from '../refunds/schemas/refund.schema';
-import { OfferBannerPlacement, OfferPricingType } from './schemas/offer.schema';
+import { OfferBannerPlacement, OfferHomeStyle, OfferPricingType } from './schemas/offer.schema';
 
 jest.setTimeout(180_000);
 
@@ -142,6 +142,27 @@ describe('Offers in orders', () => {
     expect(await store.offers.listBanners()).toEqual([expect.objectContaining({ title: { en: 'Box' }, link: '/categories/perfume' })]);
     await db.model('Offer').updateOne({ _id: offerId }, { expiresAt: new Date(Date.now() - 1000) });
     expect(await store.offers.listBanners()).toEqual([]);
+  });
+
+  it('shows a box on the home page as a card or as its banner, never both', async () => {
+    const { offerId } = await setup();
+    const cards = async () => (await store.offers.listPublic(true)).length;
+    const banners = async () => (await store.offers.listBanners()).length;
+    expect([await cards(), await banners()]).toEqual([1, 0]);
+
+    await store.offers.update(offerId, { homeStyle: OfferHomeStyle.BANNER } as never);
+    expect([await cards(), await banners()]).toEqual([0, 1]);
+    // Still listed on the offers page, which shows every box on sale.
+    expect(await store.offers.listPublic(false)).toHaveLength(1);
+
+    await store.offers.update(offerId, { homeStyle: OfferHomeStyle.CARD } as never);
+    expect([await cards(), await banners()]).toEqual([1, 0]);
+
+    // Turning the banner on from its dialog brings a hidden box back, as the banner.
+    await store.offers.update(offerId, { showOnHome: false } as never);
+    expect([await cards(), await banners()]).toEqual([0, 0]);
+    await store.offers.setBanner(offerId, { enabled: true, placement: OfferBannerPlacement.BEFORE_FAQ } as never);
+    expect([await cards(), await banners()]).toEqual([0, 1]);
   });
 
   it('never pre-orders a box item', async () => {

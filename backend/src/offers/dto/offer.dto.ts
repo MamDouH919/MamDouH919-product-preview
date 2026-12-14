@@ -21,7 +21,7 @@ import {
 } from 'class-validator';
 import { LocalizedFieldDto } from '../../common/dto/localized-field.dto';
 import { IsSlug } from '../../common/helpers/slug';
-import { OfferBannerPlacement, OfferPricingType } from '../schemas/offer.schema';
+import { OfferBannerPlacement, OfferHomeStyle, OfferPricingType } from '../schemas/offer.schema';
 
 export class OfferVariantRefDto {
   @ApiProperty()
@@ -176,6 +176,12 @@ export class CreateOfferDto {
   @IsBoolean()
   showOnHome?: boolean;
 
+  /** On the home page, a card in "Box deals" or the box's banner; the banner's content is set apart. */
+  @ApiProperty({ enum: OfferHomeStyle, required: false })
+  @IsOptional()
+  @IsEnum(OfferHomeStyle)
+  homeStyle?: OfferHomeStyle;
+
   @ApiProperty({ required: false, default: 0 })
   @IsOptional()
   @Type(() => Number)
@@ -187,6 +193,7 @@ export class UpdateOfferDto extends PartialType(CreateOfferDto) {}
 
 /** A box's home page banner. Empty texts and link fall back to the box's own. */
 export class OfferBannerDto {
+  /** Show the box as this banner on the home page instead of a card. */
   @ApiProperty()
   @IsBoolean()
   enabled!: boolean;

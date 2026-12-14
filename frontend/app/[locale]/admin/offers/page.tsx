@@ -128,8 +128,14 @@ const OffersPage = () => {
           return (
             <Stack direction="row" spacing={0.5}>
               <Chip size="small" color={STATE_COLOR[state]} label={t(`couponState.${state}`)} />
-              {row.showOnHome && <Chip size="small" variant="outlined" label={t("offers.onHome")} />}
-              {row.banner?.enabled && <Chip size="small" variant="outlined" color="primary" label={t("offers.banner.chip")} />}
+              {row.showOnHome && (
+                <Chip
+                  size="small"
+                  variant="outlined"
+                  color={row.banner?.enabled ? "primary" : "default"}
+                  label={row.banner?.enabled ? t("offers.home.bannerChip") : t("offers.home.cardChip")}
+                />
+              )}
             </Stack>
           );
         },
@@ -157,7 +163,7 @@ const OffersPage = () => {
             </Tooltip>
             {/* The box's block on the home page: picture, title, description and a button. */}
             <Tooltip title={t("offers.makeBanner")}>
-              <IconButton size="small" color={row.banner?.enabled ? "primary" : "default"} onClick={() => setBannerFor(row)}>
+              <IconButton size="small" color={row.showOnHome && row.banner?.enabled ? "primary" : "default"} onClick={() => setBannerFor(row)}>
                 <ViewCarouselOutlined fontSize="small" />
               </IconButton>
             </Tooltip>

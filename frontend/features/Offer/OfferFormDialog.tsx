@@ -56,6 +56,8 @@ type SlotForm = {
 
 type SurchargeForm = { item: ItemOption | null; amount: string };
 
+type HomeDisplay = "hidden" | "card" | "banner";
+
 type FormState = {
   name: LocalizedField;
   description: LocalizedField;
@@ -69,7 +71,8 @@ type FormState = {
   expiresAt: string;
   usageLimit: string;
   isActive: boolean;
-  showOnHome: boolean;
+  /** Off the home page, a card in "Box deals", or the box's own banner. */
+  home: HomeDisplay;
   order: string;
 };
 
@@ -88,7 +91,7 @@ const EMPTY: FormState = {
   expiresAt: "",
   usageLimit: "",
   isActive: true,
-  showOnHome: true,
+  home: "card",
   order: "0",
 };
 
@@ -138,7 +141,7 @@ function fromOffer(o: Offer): FormState {
     expiresAt: toDateInput(o.expiresAt),
     usageLimit: o.usageLimit != null ? String(o.usageLimit) : "",
     isActive: o.isActive,
-    showOnHome: o.showOnHome,
+    home: !o.showOnHome ? "hidden" : o.banner?.enabled ? "banner" : "card",
     order: String(o.order ?? 0),
   };
 }
@@ -265,7 +268,9 @@ const OfferFormDialog = ({ offer, onClose }: { offer: Offer | null; onClose: () 
       expiresAt: form.expiresAt ? new Date(`${form.expiresAt}T23:59:59`).toISOString() : null,
       usageLimit: form.usageLimit.trim() ? Number(form.usageLimit) : null,
       isActive: form.isActive,
-      showOnHome: form.showOnHome,
+      showOnHome: form.home !== "hidden",
+      // Hidden leaves the style as it was, so showing the box again brings back the same look.
+      ...(form.home !== "hidden" ? { homeStyle: form.home } : {}),
       order: Number(form.order) || 0,
     };
     mutation.mutate(payload);
@@ -631,10 +636,21 @@ const OfferFormDialog = ({ offer, onClose }: { offer: Offer | null; onClose: () 
                 <FormControlLabel control={<Switch checked={form.isActive} onChange={(e) => set("isActive", e.target.checked)} />} label={t("active")} />
               </Grid>
               <Grid size={{ xs: 12, sm: 4 }}>
-                <FormControlLabel
-                  control={<Switch checked={form.showOnHome} onChange={(e) => set("showOnHome", e.target.checked)} />}
-                  label={t("offers.showOnHome")}
-                />
+                <TextField
+                  select
+                  fullWidth
+                  size="small"
+                  label={t("offers.home.label")}
+                  value={form.home}
+                  onChange={(e) => set("home", e.target.value as HomeDisplay)}
+                  helperText={form.home === "banner" ? t("offers.home.bannerHint") : undefined}
+                >
+                  {(["card", "banner", "hidden"] as const).map((h) => (
+                    <MenuItem key={h} value={h}>
+                      {t(`offers.home.${h}`)}
+                    </MenuItem>
+                  ))}
+                </TextField>
               </Grid>
               <Grid size={{ xs: 12, sm: 4 }}>
                 <TextField fullWidth size="small" type="number" label={t("offers.order")} value={form.order} onChange={(e) => set("order", e.target.value)} />

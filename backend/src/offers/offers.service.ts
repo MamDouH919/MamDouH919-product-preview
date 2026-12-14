@@ -16,7 +16,7 @@ import { tenantImageStorage } from '../common/helpers/upload-storage';
 import { MoneyError, parseDecimal, parseMoney } from '../common/money/money';
 import { sanitizeDeep } from '../common/helpers/sanitize-html';
 import { Product } from '../products/schemas/product.schema';
-import { Offer, OfferBanner, OfferPricingType } from './schemas/offer.schema';
+import { Offer, OfferBanner, OfferBannerPlacement, OfferHomeStyle, OfferPricingType } from './schemas/offer.schema';
 import { CreateOfferDto, OfferBannerDto, UpdateOfferDto } from './dto/offer.dto';
 import { boxSize, offerAvailability, OfferRules, allowedInSlot, surchargeOf } from './offer-pricing';
 
@@ -82,7 +82,8 @@ export class OffersService {
   /** Offers on sale now, for the home page and the offers list. */
   async listPublic(homeOnly = false) {
     const offers = await this.offerModel
-      .find({ isActive: true, ...(homeOnly ? { showOnHome: true } : {}) })
+      // A box shown as its banner is left out of the home page's cards: one look or the other.
+      .find({ isActive: true, ...(homeOnly ? { showOnHome: true, 'banner.enabled': { $ne: true } } : {}) })
       .sort({ order: 1, createdAt: -1 })
       .lean()
       .exec();
@@ -97,7 +98,7 @@ export class OffersService {
    */
   async listBanners() {
     const offers = await this.offerModel
-      .find({ isActive: true, 'banner.enabled': true })
+      .find({ isActive: true, showOnHome: { $ne: false }, 'banner.enabled': true })
       .sort({ order: 1, createdAt: -1 })
       .lean()
       .exec();
@@ -270,16 +271,18 @@ export class OffersService {
   }
 
   async create(dto: CreateOfferDto): Promise<Offer> {
-    const clean = sanitizeDeep(dto);
+    const { homeStyle, ...clean } = sanitizeDeep(dto);
     this.assertValue(clean.pricingType, clean.value, clean.surcharges);
     const slug = clean.slug || (await this.slugFrom(clean.name));
     await this.assertSlugFree(slug);
-    return this.offerModel.create({ ...clean, slug } as Record<string, unknown>);
+    // A new box shown as a banner starts with one filled from the box at the default place.
+    const banner = homeStyle === OfferHomeStyle.BANNER ? { enabled: true, placement: OfferBannerPlacement.AFTER_OFFERS } : undefined;
+    return this.offerModel.create({ ...clean, slug, ...(banner ? { banner } : {}) } as Record<string, unknown>);
   }
 
   async update(id: string, dto: UpdateOfferDto): Promise<Offer> {
     const existing = await this.findOne(id);
-    const clean = sanitizeDeep(dto);
+    const { homeStyle, ...clean } = sanitizeDeep(dto);
     this.assertValue(clean.pricingType ?? existing.pricingType, clean.value ?? existing.value, clean.surcharges);
     if (clean.slug === '') clean.slug = await this.slugFrom(clean.name ?? existing.name, id);
     if (clean.slug) await this.assertSlugFree(clean.slug, id);
@@ -290,6 +293,10 @@ export class OffersService {
     for (const [key, value] of Object.entries(clean)) {
       if (value === null) unset[key] = 1;
       else if (value !== undefined) set[key] = value;
+    }
+    if (homeStyle) {
+      set['banner.enabled'] = homeStyle === OfferHomeStyle.BANNER;
+      if (!existing.banner?.placement) set['banner.placement'] = OfferBannerPlacement.AFTER_OFFERS;
     }
     // `usedCount` isn't in the DTO, so an edit never resets what was sold.
     const offer = await this.offerModel
@@ -323,6 +330,8 @@ export class OffersService {
       link: link || undefined,
     };
     offer.banner = banner;
+    // Turning the banner on puts the box on the home page, as the banner.
+    if (banner.enabled) offer.showOnHome = true;
     return offer.save();
   }
 

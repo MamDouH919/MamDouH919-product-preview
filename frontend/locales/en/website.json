@@ -1940,10 +1940,19 @@
         "title": "Offers",
         "homeTitle": "Box deals",
         "makeBanner": "Home page banner",
+        "home": {
+            "label": "On the home page",
+            "card": "Card in “Box deals”",
+            "banner": "Its own banner",
+            "hidden": "Hidden",
+            "bannerHint": "Set the banner's picture, texts and place from the banner button in the box's row.",
+            "cardChip": "Home · card",
+            "bannerChip": "Home · banner"
+        },
         "banner": {
             "title": "Home page banner",
             "hint": "The box shows as a block on the home page: its picture on one side and the title, description and a button on the other. Empty texts and an empty link follow the box itself.",
-            "enabled": "Show on the home page",
+            "enabled": "Show this box as a banner (instead of a card in “Box deals”)",
             "placement": "Where on the home page",
             "placementHint": "Banners at the same place show one under the other.",
             "placements": {
@@ -1958,8 +1967,7 @@
             "buttonLabel": "Button text",
             "link": "Button link",
             "linkHint": "Empty: the box's page. Or a page in the store like /categories/perfume, or a full address.",
-            "linkInvalid": "Start with / for a page in the store, or with https://",
-            "chip": "Banner"
+            "linkInvalid": "Start with / for a page in the store, or with https://"
         },
         "none": "No offers right now.",
         "notFound": "This offer doesn't exist.",
@@ -2015,10 +2023,8 @@
         "previewDearest": "Priciest picks: worth {{base}} → pays {{price}}",
         "usageLimit": "Max boxes",
         "usageLimitHint": "Empty = no limit",
-        "showOnHome": "Show on home page",
         "order": "Order",
         "sold": "Sold",
-        "onHome": "On home",
         "deleteConfirm": "Delete \"{{name}}\"?",
         "deleteHint": "Past orders keep their own copy of the offer.",
         "deal": {

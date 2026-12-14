@@ -1947,10 +1947,19 @@
         "title": "Ofertas",
         "homeTitle": "Cajas en oferta",
         "makeBanner": "Banner de la página de inicio",
+        "home": {
+            "label": "En la página de inicio",
+            "card": "Tarjeta en «Cajas»",
+            "banner": "Su propio banner",
+            "hidden": "Oculta",
+            "bannerHint": "La imagen, los textos y el lugar del banner se ajustan con el botón de banner en la fila de la caja.",
+            "cardChip": "Inicio · tarjeta",
+            "bannerChip": "Inicio · banner"
+        },
         "banner": {
             "title": "Banner de la página de inicio",
             "hint": "La caja aparece como un bloque en la página de inicio: su imagen a un lado y el título, la descripción y un botón al otro. Los textos y el enlace vacíos siguen a la caja.",
-            "enabled": "Mostrar en la página de inicio",
+            "enabled": "Mostrar esta caja como banner (en lugar de una tarjeta en «Cajas»)",
             "placement": "Dónde en la página de inicio",
             "placementHint": "Los banners en el mismo lugar se muestran uno debajo del otro.",
             "placements": {
@@ -1965,8 +1974,7 @@
             "buttonLabel": "Texto del botón",
             "link": "Enlace del botón",
             "linkHint": "Vacío: la página de la caja. O una página de la tienda como /categories/perfume, o una dirección completa.",
-            "linkInvalid": "Empieza con / para una página de la tienda, o con https://",
-            "chip": "Banner"
+            "linkInvalid": "Empieza con / para una página de la tienda, o con https://"
         },
         "none": "No hay ofertas ahora.",
         "notFound": "Esta oferta no existe.",
@@ -2022,10 +2030,8 @@
         "previewDearest": "Lo más caro: vale {{base}} → paga {{price}}",
         "usageLimit": "Máximo de cajas",
         "usageLimitHint": "Vacío = sin límite",
-        "showOnHome": "Mostrar en la portada",
         "order": "Orden",
         "sold": "Vendidas",
-        "onHome": "En portada",
         "deleteConfirm": "¿Eliminar \"{{name}}\"?",
         "deleteHint": "Los pedidos anteriores guardan su propia copia de la oferta.",
         "deal": {
